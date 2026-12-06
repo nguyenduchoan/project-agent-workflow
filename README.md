@@ -8,6 +8,12 @@ directory and copies the skill to each selected trusted host discovery path. The
 parent Git repository tracks the complete managed state, so a normal clone,
 branch, pull request, or merge carries the same workflow to every contributor.
 
+## Agile Software Delivery
+
+The [Agile Software Delivery skill](agile-software-delivery/SKILL.md) is a
+standalone workflow for task ownership, Git worktrees, and merge synchronization.
+Follow the installation instructions in the skill.
+
 ## Why this exists
 
 Agent instructions often start as useful project notes and then become a large,

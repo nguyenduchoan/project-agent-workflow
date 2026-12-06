@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agile Software Delivery"
+  short_description: "Tách task, branch, agent; giữ tài liệu gọn"
+  default_prompt: "Dùng $agile-software-delivery để triển khai task phần mềm trong đúng branch, worktree và scope, rồi kiểm chứng và thu gọn tài liệu khi hoàn tất."
