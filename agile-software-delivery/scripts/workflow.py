@@ -25,12 +25,14 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def git(root, *args, check=True):
-    result = subprocess.run(["git", "-C", str(root), *args], text=True,
+def git(root, *args, check=True, verbatim=False):
+    result = subprocess.run(["git", "-C", str(root), *args], text=not verbatim,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if check and result.returncode:
-        raise ValueError(result.stderr.strip() or "Lệnh Git không thành công.")
-    return result.stdout.strip() if check else result
+        raise ValueError(os.fsdecode(result.stderr).strip() or "Lệnh Git không thành công.")
+    if not check:
+        return result
+    return os.fsdecode(result.stdout) if verbatim else result.stdout.strip()
 
 
 def identifier(value):
@@ -50,6 +52,26 @@ def scope_path(value):
 
 def under(path, scope):
     return path == scope or path.startswith(scope + "/")
+
+
+def normalize_shared_paths(paths, scopes):
+    require(isinstance(paths, list) and all(isinstance(path, str) for path in paths),
+            "Metadata shared_paths phải là danh sách đường dẫn.")
+    normalized = sorted({scope_path(path) for path in paths})
+    for path in normalized:
+        require(not re.match(r"^[A-Za-z]:/", path) and "\0" not in path,
+                "--shared-path phải là đường dẫn tương đối hợp lệ: " + path)
+        require(path in scopes, "--shared-path phải khớp chính xác một mục --scope: " + path)
+        require(not any(scope != path and under(path, scope) for scope in scopes),
+                "Thu hẹp --scope thư mục đang bao trùm --shared-path: " + path)
+    return normalized
+
+
+def declared_shared_paths(metadata):
+    paths = metadata.get("shared_paths", [])
+    require(paths == normalize_shared_paths(paths, metadata["scope"]),
+            "Metadata shared_paths phải dùng đường dẫn chuẩn hóa, sắp xếp và bỏ trùng.")
+    return paths
 
 
 def ancestor(root, older, newer):
@@ -80,6 +102,7 @@ def parse_task(text):
     require(metadata["scope"], "Task cần scope.")
     for item in metadata["scope"]:
         scope_path(item)
+    declared_shared_paths(metadata)
     for item in metadata["depends_on"]:
         identifier(item)
     return metadata, parts[2]
@@ -147,6 +170,8 @@ class Workflow:
     def metadata_matches(self, record, metadata):
         for key in ("id", "owner", "branch", "target", "scope", "depends_on"):
             require(metadata[key] == record[key], "Metadata khác registry: " + key + "; kiểm tra phân công, không tự ghi đè.")
+        require(metadata.get("shared_paths", []) == declared_shared_paths(record),
+                "Metadata khác registry: shared_paths; kiểm tra phân công, không tự ghi đè.")
 
     def status(self, data):
         result = json.loads(json.dumps(data))
@@ -167,22 +192,55 @@ class Workflow:
                 result["unregistered_tasks"].append(metadata)
         return result
 
-    def available(self, data, task_id, owner, branch, scopes):
+    def require_shared_files(self, base_oid, paths):
+        if not paths:
+            return
+        require(re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", base_oid), "Base cần SHA của commit.")
+        entries = git(self.root, "--literal-pathspecs", "ls-tree", "-z", "--full-tree", base_oid, "--", *paths,
+                      verbatim=True)
+        regular_files = set()
+        for entry in entries.split("\0")[:-1]:
+            header, path = entry.split("\t", 1)
+            mode, kind, _ = header.split()
+            if kind == "blob" and mode in {"100644", "100755"}:
+                regular_files.add(path)
+        for path in paths:
+            require(path in regular_files,
+                    "--shared-path phải là file thường đã được Git theo dõi trong base: " + path)
+
+    def held_shared_files(self, record):
+        try:
+            paths = declared_shared_paths(record)
+            if paths:
+                self.require_shared_files(record["base_oid"], paths)
+            return set(paths)
+        except (ValueError, KeyError, TypeError, OSError):
+            # An invalid declaration grants no exception to the existing scope lock.
+            return set()
+
+    def available(self, data, task_id, owner, branch, scopes, shared_paths):
         require(task_id not in data["tasks"], "ID đã tồn tại; không ghi đè hoặc tái sử dụng.")
         for other in data["tasks"].values():
             if other["status"] == "done":
                 continue
             require(other["owner"] != owner, "Owner đã phụ trách task khác; dùng agent riêng hoặc hoàn tất/handoff trước.")
             require(other["branch"] != branch, "Branch đã thuộc task khác.")
-            overlaps = [a for a in scopes for b in other["scope"] if under(a, b) or under(b, a)]
-            require(not overlaps, "Scope đang được task " + other["id"] + " giữ: " + ", ".join(overlaps))
+            overlaps = [(a, b) for a in scopes for b in other["scope"] if under(a, b) or under(b, a)]
+            consent = set()
+            if any(a == b and a in shared_paths for a, b in overlaps):
+                consent = shared_paths.intersection(self.held_shared_files(other))
+            conflicts = [f"{a} ↔ {b}" for a, b in overlaps if a != b or a not in consent]
+            require(not conflicts, "Scope đang được task " + other["id"] + " giữ: " + ", ".join(conflicts)
+                    + ". Thu hẹp scope hoặc chờ task hoàn tất. Chỉ chia sẻ file khi cả hai đã khai báo --shared-path.")
 
     def start(self, args, data):
         identifier(args.id)
         identifier(args.owner)
         require(args.title.strip(), "Task cần tiêu đề có nội dung.")
         scopes = sorted(set(scope_path(x) for x in args.scope))
+        shared_paths = normalize_shared_paths(args.shared_path, scopes)
         base_oid = git(self.root, "rev-parse", "--verify", args.base + "^{commit}")
+        self.require_shared_files(base_oid, shared_paths)
         target = git(self.root, "rev-parse", "--symbolic-full-name", args.target or args.base)
         require(target.startswith(("refs/heads/", "refs/remotes/")), "Target phải là branch có tên; base là SHA cần --target riêng.")
         git(self.root, "rev-parse", "--verify", target + "^{commit}")
@@ -201,7 +259,7 @@ class Workflow:
         branch = git(self.root, "branch", "--show-current") if adopt else args.kind + "/" + args.id
         require(branch, "Không nhận task trên detached HEAD.")
         require(target != "refs/heads/" + branch, "Branch task không được tự làm target tích hợp.")
-        self.available(data, args.id, args.owner, branch, scopes)
+        self.available(data, args.id, args.owner, branch, scopes, set(shared_paths))
         destination = self.root if adopt else self.anchor / ".local" / "worktrees" / args.id
         relative = Path(os.path.relpath(destination, self.anchor)).as_posix()
         for record in data["tasks"].values():
@@ -210,6 +268,8 @@ class Workflow:
                     "branch": branch, "target": target, "status": "in_progress",
                     "scope": scopes, "depends_on": args.depends_on,
                     "validation": "", "architecture": ""}
+        if shared_paths:
+            metadata["shared_paths"] = shared_paths
         path = destination / self.document(args.id)
         inherited = None
         if adopt and path.exists():
@@ -218,6 +278,8 @@ class Workflow:
                 metadata.update(owner=args.owner, status="in_progress")
             for key, expected in (("id", args.id), ("owner", args.owner), ("branch", branch), ("target", target), ("scope", scopes), ("depends_on", args.depends_on)):
                 require(metadata[key] == expected, "Task đã có metadata khác: " + key + "; không tự chiếm quyền.")
+            require(metadata.get("shared_paths", []) == shared_paths,
+                    "Task đã có metadata khác: shared_paths; kiểm tra phân công trước khi nhận.")
         elif not adopt:
             require(not destination.exists(), "Đường dẫn worktree đã tồn tại.")
             require(not (self.anchor / ".local").is_symlink() and not destination.parent.is_symlink(), "Không tạo worktree qua symlink.")
@@ -232,6 +294,8 @@ class Workflow:
                         "Task trên base đã có writer/trạng thái đang làm; dùng worktree đã phân công.")
                 for key in ("id", "branch", "target", "scope", "depends_on"):
                     require(previous[key] == metadata[key], "Task trên base có metadata khác: " + key)
+                require(previous.get("shared_paths", []) == shared_paths,
+                        "Task trên base có metadata khác: shared_paths")
                 metadata = dict(previous, owner=args.owner, status="in_progress")
             git(self.root, "worktree", "add", "-b", branch, str(destination), base_oid)
         if inherited is not None:
@@ -246,8 +310,9 @@ class Workflow:
 
     def scope_check(self, record):
         # A rename also removes its old path; both sides must belong to this task.
-        changed = set(git(self.root, "diff", "--no-renames", "--name-only", record["base_oid"]).splitlines())
-        changed.update(git(self.root, "ls-files", "--others", "--exclude-standard").splitlines())
+        tracked = git(self.root, "diff", "--no-renames", "--name-only", "-z", record["base_oid"], verbatim=True)
+        untracked = git(self.root, "ls-files", "--others", "--exclude-standard", "-z", verbatim=True)
+        changed = set(tracked.split("\0")[:-1]) | set(untracked.split("\0")[:-1])
         allowed = record["scope"] + [self.document(record["id"])]
         outside = sorted(p for p in changed if not any(under(p, s) for s in allowed))
         require(not outside, "Thay đổi ngoài scope: " + ", ".join(outside))
@@ -455,6 +520,8 @@ def main():
         for field in ("id", "owner", "title", "base"):
             command.add_argument("--" + field, required=True)
         command.add_argument("--scope", action="append", required=True)
+        command.add_argument("--shared-path", action="append", default=[],
+                             help="File trong scope mà task đồng ý chia sẻ với task khác đã khai báo cùng file.")
         command.add_argument("--depends-on", action="append", default=[])
         command.add_argument("--target")
         if name == "start":

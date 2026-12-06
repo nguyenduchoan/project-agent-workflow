@@ -70,7 +70,7 @@ Branch/worktree có sẵn dùng `adopt` với các tham số trên trừ `--kind
 ## Nhiều agent
 
 - Một writer cho mỗi task/worktree; không dùng chung index. Agent chỉ đọc có thể review mà không tạo branch.
-- Subtask ghi riêng cần ID, branch, worktree, scope và owner riêng. Helper chặn ID/branch/owner đang dùng và scope giao nhau, kể cả file nằm trong thư mục task khác giữ.
+- Subtask ghi riêng cần ID, branch, worktree, scope và owner riêng. Mặc định helper chặn scope giao nhau, kể cả file nằm trong thư mục task khác giữ.
 - Coordinator chỉ giao việc tách rời; xử lý phụ thuộc và tài liệu chung tuần tự. Nếu cần sửa overview, khai báo file đó trong scope và chờ owner hiện tại hoàn tất/handoff.
 - Brief bàn giao nằm trong task: việc còn lại, giới hạn, lệnh kiểm chứng và commit nền. Không tạo handoff.md. Dừng writer cũ trước khi chạy:
 
@@ -83,9 +83,24 @@ python3 .codex/skills/agile-software-delivery/scripts/workflow.py check \
 
 Ownership là cơ chế phối hợp, không phải sandbox cho mọi lệnh shell. Mỗi agent chạy check trước khi sửa, stage/commit và bàn giao; helper không hủy tiến trình writer cũ. Khi gặp lock, thử lại sau khi thao tác đang chạy kết thúc.
 
+### Chia sẻ một file
+
+Hai task độc lập có thể cùng sửa một file nếu cả hai khai báo đường dẫn đó trong `--scope` và `--shared-path` khi chạy `start` hoặc `adopt`. Cờ `--shared-path` lặp được và chỉ miễn khóa cho từng cặp scope trùng đúng file. File phải là file thường đã có trong commit nền của từng task. Bỏ mọi scope thư mục bao trùm file đó khỏi khai báo. Các cặp scope giao nhau còn lại vẫn bị chặn. Dùng cùng bản helper ở mọi worktree trong clone.
+
+```bash
+python3 .codex/skills/agile-software-delivery/scripts/workflow.py start \
+  --id task-001-timeout --owner agent-runtime --title "Sửa thời hạn xử lý" \
+  --base main --target main --scope src/runtime.py --shared-path src/runtime.py
+python3 .codex/skills/agile-software-delivery/scripts/workflow.py start \
+  --id task-002-metrics --owner agent-metrics --title "Bổ sung số liệu xử lý" \
+  --base main --target main --scope src/runtime.py --shared-path src/runtime.py
+```
+
+Giao việc tuần tự nếu task phụ thuộc vào kết quả của task kia, cùng đổi một đoạn logic hoặc cần đổi tên, xóa hay đổi loại file. Mỗi task chạy `check --id … --owner …` trong worktree của mình. Khi sẵn sàng tích hợp, thực hiện kiểm tra kết quả gộp ở mục **Đóng task**.
+
 ## Hồ sơ và kiểm chứng
 
-Frontmatter dùng JSON cho mỗi giá trị trên một dòng: chuỗi trong dấu nháy kép, danh sách trong ngoặc vuông. Giữ các trường `id/title/owner/branch/target/status/scope/depends_on/validation/architecture`. Trạng thái mở: `backlog → ready → in_progress → review`; `blocked` có lý do và bước tháo gỡ trong phần thân.
+Frontmatter dùng JSON cho mỗi giá trị trên một dòng: chuỗi trong dấu nháy kép, danh sách trong ngoặc vuông. Giữ các trường `id/title/owner/branch/target/status/scope/depends_on/validation/architecture`. Trường tùy chọn `shared_paths` lưu danh sách file đã khai báo chia sẻ. Hồ sơ và registry cũ thiếu trường này được đọc như danh sách rỗng. Với task `backlog` hoặc `ready`, khai báo trên CLI phải khớp hồ sơ. Trạng thái mở: `backlog → ready → in_progress → review`; `blocked` có lý do và bước tháo gỡ trong phần thân.
 
 Scope trong registry được giữ từ lúc nhận task. Nếu phạm vi mở rộng, coordinator tách task hoặc điều phối lại; không tự sửa metadata scope để tránh kiểm tra. Metadata phải khớp registry khi đóng.
 
@@ -103,6 +118,10 @@ python3 .codex/skills/agile-software-delivery/scripts/workflow.py check --ref HE
 Lần lượt kiểm tra working tree, snapshot đã stage, commit sẽ đưa lên remote. Khi nối helper vào CI, dùng cùng policy trên commit để chặn Markdown mới sai chỗ, task done còn lưu, trùng owner/branch giữa hồ sơ mở và đường dẫn cá nhân trong tài liệu mới. CI chưa đồng nghĩa remote đã bật branch protection. Không dùng ignore để che file đã tracked; phải xóa trong commit dọn dẹp.
 
 ## Đóng task
+
+Với các task cùng sửa một file, tích hợp từng task. Sau khi A đã vào branch đích, lấy SHA (mã định danh commit) mới nhất của target và SHA cuối của B. Dùng CI (kiểm chứng tự động) của repo hoặc tạo worktree dùng một lần bằng `git worktree add --detach <trial-dir> <target-oid>`. Trong worktree thử, chạy `git merge --no-ff --no-commit <task-oid>` với SHA của B. Nếu merge sạch, chạy test liên quan trên kết quả gộp và ghi cả hai SHA cùng kết quả. Nếu một trong hai SHA đổi, thử lại trước khi tích hợp B. Khi dùng worktree thử, chạy `git merge --abort` để hủy merge đang thử rồi dùng `git worktree remove <trial-dir>` sau khi thu bằng chứng.
+
+Nếu có conflict (xung đột) hoặc test hành vi thất bại, giữ B mở và giao kết quả cho owner xử lý. Giữ nguyên `base_oid` và scope đã đăng ký. Khi merge target vào branch task, `check` sẽ tính cả thay đổi từ target vì phép so sánh vẫn dựa trên commit nền ban đầu.
 
 1. Đạt tiêu chí, kiểm chứng và chuyển sang `review`. Phần chưa xong giữ thành task mở, không gộp vào kiến trúc rồi coi là hoàn tất.
 2. Cập nhật overview bằng contract/giới hạn/quyết định còn hiệu lực; không đổi thì ghi `unchanged: lý do`. Sửa liên kết tới hồ sơ sắp xóa.
