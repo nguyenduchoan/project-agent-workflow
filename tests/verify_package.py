@@ -21,6 +21,12 @@ RUNTIME_ROOT_FILES = {"LICENSE", "SKILL.md", "VERSION", "install.sh", "skill-man
 RUNTIME_DIRECTORIES = ("agents", "assets", "references", "scripts")
 REQUIRED_RELEASE_FILES = (
     ".github/workflows/ci.yml",
+    "AGILE.md",
+    "AGILE.vi.md",
+    "agile-software-delivery/skill-manifest.txt",
+    "tests/agile/test_coordination.py",
+    "tests/agile/test_install.py",
+    "tests/agile/test_workflow.py",
     ".gitignore",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
@@ -182,6 +188,37 @@ def verify_host_registry(errors: list[str], entries: list[str]) -> None:
         errors.append("trusted host registry is absent from skill-manifest.txt")
 
 
+def verify_agile_package(errors: list[str]) -> None:
+    """The optional worktree skill is independently installable, outside the root manifest."""
+    root = PACKAGE_ROOT / "agile-software-delivery"
+    manifest = root / "skill-manifest.txt"
+    if not manifest.is_file() or manifest.is_symlink():
+        errors.append("missing regular Agile manifest")
+        return
+    entries = manifest.read_text(encoding="utf-8").splitlines()
+    actual = sorted(path.relative_to(root).as_posix() for path in root.rglob("*")
+                    if path.is_file() and "__pycache__" not in path.parts and path.suffix not in {".pyc", ".pyo"})
+    if entries != actual:
+        errors.append("Agile manifest must list every runtime file exactly once in sorted order")
+    required = {"SKILL.md", "agents/openai.yaml", "LICENSE", "scripts/init.py", "scripts/workflow.py"}
+    for name in sorted(required - set(actual)):
+        errors.append(f"missing Agile runtime file: {name}")
+    for name in actual:
+        path = root / name
+        if path.is_symlink() or path.stat().st_size == 0:
+            errors.append(f"invalid Agile runtime file: {name}")
+        if path.suffix == ".py" and (path.stat().st_mode & 0o022 or not os.access(path, os.X_OK)):
+            errors.append(f"invalid Agile script permissions: {name}")
+    if required.issubset(actual):
+        metadata = (root / "SKILL.md").read_text(encoding="utf-8").split("\n---\n", 1)[0]
+        helper = (root / "scripts/workflow.py").read_text(encoding="utf-8")
+        version = re.search(r'(?m)^__version__ = "(\d+\.\d+\.\d+)"$', helper)
+        if not version or f'version: "{version[1]}"' not in metadata:
+            errors.append("Agile skill metadata and helper version disagree")
+        if f"name: {root.name}\n" not in metadata:
+            errors.append("Agile skill name does not match its directory")
+
+
 def main() -> int:
     errors: list[str] = []
     entries = manifest_entries(errors)
@@ -221,6 +258,7 @@ def main() -> int:
                 errors.append(f"secret-like content found in {relative(path)}")
 
     verify_skill_metadata(errors)
+    verify_agile_package(errors)
     verify_host_registry(errors, entries)
 
     runtime_code_paths = [

@@ -8,11 +8,15 @@ directory and copies the skill to each selected trusted host discovery path. The
 parent Git repository tracks the complete managed state, so a normal clone,
 branch, pull request, or merge carries the same workflow to every contributor.
 
-## Agile Software Delivery
+## Choose a workflow
 
-The [Agile Software Delivery skill](agile-software-delivery/SKILL.md) is a
-standalone workflow for task ownership, Git worktrees, and merge synchronization.
-Follow the installation instructions in the skill.
+| If your project needs | Start here |
+| --- | --- |
+| Durable task history, risk checks and architecture decisions | [Project Agent Workflow](#basic-usage) with the root installer |
+| A branch and worktree per writer, file reservations and merge checks | [Agile Software Delivery](AGILE.md) · [Hướng dẫn tiếng Việt](AGILE.vi.md) |
+
+The Agile skill has its own [installer](agile-software-delivery/scripts/init.py) and MIT license.
+The root installer ships only Project Agent Workflow. The rest of this page describes the root package.
 
 ## Why this exists
 

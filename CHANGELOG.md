@@ -4,6 +4,11 @@ All notable changes are recorded here. Versions follow Semantic Versioning.
 
 ## 1.1.0 - Unreleased
 
+- Added the independently installable Agile Software Delivery skill with
+  English and Vietnamese guidance, configurable task policies, target-aware
+  file reservations, explicit shared files and missing-worktree recovery.
+  Its manifest and tests are separate from the root runtime.
+
 - Disabled implicit skill invocation and documented explicit
   `$project-agent-workflow` usage.
 - Added automatic architecture-base resolution, explicit opt-out, configurable

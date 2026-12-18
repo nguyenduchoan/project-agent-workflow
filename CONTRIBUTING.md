@@ -22,6 +22,15 @@ inside an existing Git repository.
    ./tests/test_install.sh
    ```
 
+## Agile Software Delivery
+
+Maintain the independent skill under `agile-software-delivery/`. Keep its sorted
+`skill-manifest.txt` limited to its runtime files. Keep tests in `tests/agile/` and
+examples generic. Preserve version 1 policy support and test public command behavior in
+disposable Git repositories. Keep the version in its skill metadata and helper aligned.
+Run the full gate above, compile the Agile scripts and run `skills-ref validate agile-software-delivery`
+using the pinned validator in CI. Test a fresh installation and check that existing files survive a rerun.
+
 ## Compatibility
 
 Changes must remain compatible with Python 3.10 or newer and a POSIX-compatible

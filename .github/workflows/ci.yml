@@ -26,7 +26,7 @@ jobs:
       - name: Check script syntax
         run: sh -n install.sh scripts/install.sh tests/test_install.sh
       - name: Compile Python sources
-        run: python3 -m compileall -q scripts tests
+        run: python3 -m compileall -q scripts tests agile-software-delivery/scripts
       - name: Run validator unit tests
         run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Run end-to-end tests
@@ -49,3 +49,5 @@ jobs:
         run: python3 tests/assemble_skill.py "$RUNNER_TEMP/project-agent-workflow"
       - name: Run official Agent Skills validation
         run: skills-ref validate "$RUNNER_TEMP/project-agent-workflow"
+      - name: Validate the independent Agile skill
+        run: skills-ref validate agile-software-delivery
