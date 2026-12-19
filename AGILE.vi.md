@@ -1,11 +1,15 @@
-# Coding Agent Workflow – Quy trình cho trợ lý lập trình
+# Agile Agent Workflow – Quy trình cho trợ lý lập trình
 
-[English guide](AGILE.md) · [Hướng dẫn cho trợ lý](agile-software-delivery/SKILL.md) · [Giấy phép MIT](agile-software-delivery/LICENSE)
+[English guide](AGILE.md) · [Hướng dẫn cho trợ lý](plugins/agile-agent-workflow/skills/agile-agent-workflow/SKILL.md) · [Giấy phép MIT](plugins/agile-agent-workflow/skills/agile-agent-workflow/LICENSE)
 
-Gọi `$agile-software-delivery` để giao việc cho một hoặc nhiều trợ lý, tách các thay đổi vào từng thư mục
-Git và xác nhận kết quả sau khi gộp mã. Có thể dùng trực tiếp bằng dòng lệnh. Không cần máy chủ điều phối.
+Gọi `$agile-agent-workflow` trong Codex hoặc `/agile-agent-workflow` khi cài vào dự án dùng Claude Code.
+Mỗi công việc có một người phụ trách, một thư mục Git riêng và kết quả kiểm chứng trước khi gộp mã.
+Có thể dùng trực tiếp bằng dòng lệnh. Không cần máy chủ điều phối.
 
-[Cài lần đầu](#cài-vào-một-dự-án) · [Dự án đã cài](#khi-tải-dự-án-đã-cài-về-máy) · [Giao việc](#bắt-đầu-một-công-việc)
+[Cài lần đầu](#cài-vào-một-dự-án) · [Nâng cấp](#nâng-cấp-dự-án-cũ) · [Dự án đã cài](#khi-tải-dự-án-đã-cài-về-máy) · [Giao việc](#bắt-đầu-một-công-việc)
+
+Bản [tiện ích thử nghiệm](plugins/agile-agent-workflow) dùng chung tên và biểu tượng cho Codex và Claude Code.
+Có thể [xem bộ nhận diện](brand/README.md) và thử trên máy trong thời gian thu thập phản hồi.
 
 ## Một công việc, một hồ sơ
 
@@ -26,11 +30,11 @@ Ví dụ trên cần mức chặt chẽ dù có thể chỉ sửa một tệp. D
 Công cụ tự nâng mức nếu phạm vi đăng ký hoặc thay đổi thực tế chạm đường dẫn nhạy cảm. Với mức
 `STRICT`, ghi `risks` (rủi ro), `rollout` (triển khai), `rollback` (khôi phục) và tên phép kiểm tra
 đã đạt kèm `PASS` trong `validation`. Khi thay đổi kiến trúc, ghi quyết định lâu dài vào tài liệu kiến trúc.
-Xem [quy tắc kiểm chứng](agile-software-delivery/references/decisions.md).
+Xem [quy tắc kiểm chứng](plugins/agile-agent-workflow/skills/agile-agent-workflow/references/decisions.md).
 
 ## Chọn quy trình
 
-| Tiêu chí | Project Agent Workflow | Coding Agent Workflow |
+| Tiêu chí | Project Agent Workflow | Agile Agent Workflow |
 | --- | --- | --- |
 | Phù hợp khi | Cần lưu hồ sơ dài hạn, quyết định kiến trúc và bằng chứng đánh giá | Cần nhiều người hoặc trợ lý sửa mã đồng thời trong cùng một bản sao Git |
 | Điểm mạnh | Kiểm tra theo mức rủi ro, phát hiện thông tin nhạy cảm, theo dõi lịch sử | Kiểm tra rủi ro và thông tin nhạy cảm, giữ phạm vi tệp, kiểm tra gộp mã |
@@ -38,9 +42,24 @@ Xem [quy tắc kiểm chứng](agile-software-delivery/references/decisions.md).
 | Nơi lưu | Hồ sơ trong `.agents/` được đưa vào Git | Việc đang làm ở `docs/agile/tasks/`. Kiến trúc ở `docs/agile/architecture/`. Khi hoàn tất, tra lịch sử Git và yêu cầu gộp mã |
 | Cách cài | `./install.sh` | `./install-agile.sh` |
 
-Chỉ cần cài Coding Agent Workflow để dùng quy trình kết hợp. Gói gốc vẫn phù hợp với nhóm cần lưu hồ sơ lâu dài,
+Chỉ cần cài Agile Agent Workflow để dùng quy trình kết hợp. Gói gốc vẫn phù hợp với nhóm cần lưu hồ sơ lâu dài,
 kiểm tra liên kết hai chiều và thời hạn xác minh. Hai bộ cài độc lập và giữ nguyên hồ sơ cũ.
 Quy trình không phụ thuộc tên mô hình và không bắt buộc phân việc cho nhiều trợ lý.
+
+## Nâng cấp dự án cũ
+
+Từ phiên bản 2, tên kỹ năng và tiện ích đều là `agile-agent-workflow`. Dự án đã cài
+`agile-software-delivery` vẫn dùng lệnh và tệp cũ. Bộ cài sẽ dừng khi thấy thư mục kỹ năng cũ trong
+`.agents`, `.codex` hoặc `.claude` để tránh chạy hai phiên bản song song.
+
+1. Dùng công cụ cũ để hoàn thành hoặc bàn giao công việc đang mở. Thống nhất phiên bản với nhóm.
+2. Tạo nhánh nâng cấp riêng, lưu lại các tùy chỉnh và đối chiếu danh sách tệp. Sau khi sao lưu,
+   chuyển các bản kỹ năng cũ ra khỏi thư mục nhận diện của trợ lý. Giữ nguyên chính sách, tài liệu
+   kiến trúc, hồ sơ công việc và dữ liệu điều phối của dự án.
+3. Đổi các tham chiếu tới tên cũ trong chính sách, hướng dẫn và lệnh tự động. Xem trước và cài theo
+   hướng dẫn dưới đây với cấu hình sẵn có. Đối chiếu thay đổi rồi chạy `--check`.
+4. Thử trên bản sao Git mới trước khi dùng chung. Nếu cần quay lại, hoàn tác bản ghi nâng cấp
+   để khôi phục kỹ năng và các tham chiếu trước đó.
 
 ## Cài vào một dự án
 
@@ -61,7 +80,7 @@ xem trước, cài đặt và kiểm tra bản cài. Chỉ lệnh thứ hai ghi 
 ../project-agent-workflow/install-agile.sh --repo . --lang vi --guides --check
 ```
 
-- Mặc định cài vào `.agents/skills/agile-software-delivery/`. Thêm `--claude` để cài thêm bản cho Claude Code.
+- Mặc định cài vào `.agents/skills/agile-agent-workflow/`. Thêm `--claude` để cài thêm bản cho Claude Code.
   Nếu đã có chính sách phiên bản 1 trong `.codex/`, bộ cài giữ vị trí đó.
 - `--guides` tạo `AGENTS.md` nếu thiếu. Khi dùng cùng `--claude`, lệnh cũng tạo `CLAUDE.md` nếu thiếu.
   Nếu đã có hướng dẫn, bộ cài giữ nguyên và in đường dẫn để bạn đối chiếu. Bỏ `--guides` nếu muốn tự viết.
@@ -76,7 +95,7 @@ xem trước, cài đặt và kiểm tra bản cài. Chỉ lệnh thứ hai ghi 
 
 Nếu cần bổ sung vào hướng dẫn đang có, có thể dùng dòng sau với đường dẫn mà bộ cài in ra.
 
-> Khi thay đổi mã qua nhiều bước, dùng `$agile-software-delivery` và đọc `.agents/skills/agile-software-delivery/SKILL.md`.
+> Khi thay đổi mã qua nhiều bước, dùng `$agile-agent-workflow` và đọc `.agents/skills/agile-agent-workflow/SKILL.md`.
 
 ## Khi tải dự án đã cài về máy
 
@@ -85,10 +104,10 @@ Sau khi xem mã nguồn, chạy lệnh dưới đây ngay trong dự án. Với 
 thay `.agents` bằng `.codex` trong lệnh.
 
 ```sh
-python3 .agents/skills/agile-software-delivery/scripts/workflow.py check
+python3 .agents/skills/agile-agent-workflow/scripts/workflow.py check
 ```
 
-Giờ có thể giao việc bằng `$agile-software-delivery`. Nếu trợ lý không tự tìm thấy bộ kỹ năng,
+Giờ có thể giao việc bằng `$agile-agent-workflow`. Nếu trợ lý không tự tìm thấy bộ kỹ năng,
 hãy chỉ cho nó đường dẫn `SKILL.md` trong hướng dẫn của dự án. Mỗi bản sao Git giữ khóa công việc riêng.
 
 ## Bắt đầu một công việc
@@ -98,7 +117,7 @@ cho cả `--base` (điểm bắt đầu) và `--target` (nhánh nhận thay đ�
 để bỏ qua bước tải dữ liệu từ máy chủ. Chạy từ gốc dự án đã cài.
 
 ```sh
-helper=.agents/skills/agile-software-delivery/scripts/workflow.py
+helper=.agents/skills/agile-agent-workflow/scripts/workflow.py
 python3 "$helper" sync
 python3 "$helper" status --format text
 python3 "$helper" start --id api-timeout --owner dev-a --title "Giới hạn thời gian chờ" \
@@ -115,7 +134,7 @@ python3 "$helper" start --id api-timeout --owner dev-a --title "Giới hạn th�
    hồ sơ từng được Git theo dõi. Nhóm tự quyết định khi nào đẩy và gộp mã.
 4. Sau khi gộp trên máy chủ, chạy `python3 "$helper" sync`. Mặc định công cụ chỉ xác nhận khi lịch sử Git
    chứng minh nhánh đích đã chứa thay đổi. Với cách gộp nhiều bản lưu thành một, hãy đối chiếu
-   [hướng dẫn tích hợp](agile-software-delivery/references/integration.md).
+   [hướng dẫn tích hợp](plugins/agile-agent-workflow/skills/agile-agent-workflow/references/integration.md).
 
 ## Làm việc song song và khôi phục
 

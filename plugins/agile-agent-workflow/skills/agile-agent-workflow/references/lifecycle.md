@@ -4,7 +4,10 @@
 
 Use Python 3.10+ on Linux or macOS with Git supporting `git worktree list --porcelain -z`.
 Find `.agents/workflow-policy.json` or the legacy `.codex/workflow-policy.json` in the target.
-Use the corresponding `<layout>/skills/agile-software-delivery/scripts/workflow.py`.
+Use the corresponding `<layout>/skills/agile-agent-workflow/scripts/workflow.py`.
+Older projects may use `<layout>/skills/agile-software-delivery/`. Follow the copy that the
+project tracks. Coordinate upgrades separately from feature work. Never add a second reservation
+or replace an earlier skill to complete a task.
 Keep one reviewed helper version across worktrees. For the original Project Agent Workflow
 registry alone, follow its existing project rules. Avoid creating a second task for the same change.
 
@@ -19,8 +22,9 @@ With `--guides` the installer creates missing project instructions and preserves
 ./install-agile.sh --repo ../my-project --guides --check
 ```
 
-When only the standalone skill is available, run `python3 scripts/init.py` from its own directory
-with the same arguments. Use the same reviewed version for installation and verification.
+For a plugin or standalone skill, locate `scripts/init.py` next to this `SKILL.md`. Run it with
+`python3` and the same arguments, using an absolute `--repo` for the requested project. Loading
+the plugin alone creates no project files. Use one reviewed version for setup and verification.
 
 Review the policy and fill the architecture overview from real code. The base commit must already
 contain the setup. Commit it when authorized or use the project's review process to integrate it first.
@@ -33,7 +37,7 @@ and `main` for both branch arguments in a local-only project. For an offline pre
 `sync --dry-run --no-fetch`. If fetching fails, verify the target using fresh refs before relying on it.
 
 ```sh
-helper=.agents/skills/agile-software-delivery/scripts/workflow.py
+helper=.agents/skills/agile-agent-workflow/scripts/workflow.py
 python3 "$helper" sync
 python3 "$helper" status --format text
 git status --short

@@ -2,6 +2,15 @@
 
 All notable changes are recorded here. Versions follow Semantic Versioning.
 
+## Agile Agent Workflow 2.0.0 - Unreleased
+
+- Changed the skill ID to `agile-agent-workflow` and added a shared plugin package for Codex and
+  Claude Code. The project launcher remains `./install-agile.sh`.
+- Preserved the earlier source checkout commands. Installations using `agile-software-delivery`
+  require an [explicit upgrade](AGILE.md#upgrading-an-existing-project). No existing copy is replaced.
+- Added the brand mark, social preview and local validation checks. The original
+  `project-agent-workflow` package retains its own name, version and installation process.
+
 ## Coding Agent Workflow 1.3.0 - Unreleased
 
 - Renamed the display title to Coding Agent Workflow. Kept the skill ID `agile-software-delivery`,

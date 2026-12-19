@@ -23,8 +23,15 @@ REQUIRED_RELEASE_FILES = (
     ".github/workflows/ci.yml",
     "AGILE.md",
     "AGILE.vi.md",
-    "agile-software-delivery/skill-manifest.txt",
+    "brand/README.md",
+    "brand/social-preview.png",
+    "agile-software-delivery/scripts/init.py",
+    "agile-software-delivery/scripts/workflow.py",
+    "plugins/agile-agent-workflow/plugin.json",
+    "plugins/agile-agent-workflow/.claude-plugin/plugin.json",
+    "plugins/agile-agent-workflow/skills/agile-agent-workflow/skill-manifest.txt",
     "install-agile.sh",
+    "tests/agile/test_brand.py",
     "tests/agile/test_coordination.py",
     "tests/agile/test_install.py",
     "tests/agile/test_risk.py",
@@ -192,7 +199,7 @@ def verify_host_registry(errors: list[str], entries: list[str]) -> None:
 
 def verify_agile_package(errors: list[str]) -> None:
     """The optional worktree skill is independently installable, outside the root manifest."""
-    root = PACKAGE_ROOT / "agile-software-delivery"
+    root = PACKAGE_ROOT / "plugins/agile-agent-workflow/skills/agile-agent-workflow"
     manifest = root / "skill-manifest.txt"
     if not manifest.is_file() or manifest.is_symlink():
         errors.append("missing regular Agile manifest")
@@ -202,7 +209,8 @@ def verify_agile_package(errors: list[str]) -> None:
                     if path.is_file() and "__pycache__" not in path.parts and path.suffix not in {".pyc", ".pyo"})
     if entries != actual:
         errors.append("Agile manifest must list every runtime file exactly once in sorted order")
-    required = {"SKILL.md", "agents/openai.yaml", "LICENSE", "scripts/init.py", "scripts/workflow.py"}
+    required = {"SKILL.md", "agents/openai.yaml", "assets/logo.png", "assets/mark.svg", "LICENSE",
+                "scripts/init.py", "scripts/workflow.py"}
     for name in sorted(required - set(actual)):
         errors.append(f"missing Agile runtime file: {name}")
     for name in actual:
@@ -269,6 +277,7 @@ def main() -> int:
         if Path(entry).suffix.lower() in {".py", ".sh"}
     ]
     runtime_code_paths.append(PACKAGE_ROOT / "install-agile.sh")
+    runtime_code_paths.extend((PACKAGE_ROOT / "agile-software-delivery/scripts").glob("*.py"))
     runtime_code_paths.extend((PACKAGE_ROOT / "tests").glob("*.sh"))
     runtime_code_paths.extend((PACKAGE_ROOT / "tests").glob("*.py"))
     for path in sorted(set(runtime_code_paths)):

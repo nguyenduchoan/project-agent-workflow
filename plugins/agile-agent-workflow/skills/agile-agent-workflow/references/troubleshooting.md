@@ -20,7 +20,7 @@ Check `git worktree list --porcelain`, the assigned owner, branch and target. A 
    saved changes and reason first. Preview the following from the main checkout.
 
 ```sh
-python3 .agents/skills/agile-software-delivery/scripts/workflow.py release-stale \
+python3 .agents/skills/agile-agent-workflow/scripts/workflow.py release-stale \
   --id api-timeout --owner writer-a --reason "Owner confirmed the checkout was removed" --dry-run
 ```
 

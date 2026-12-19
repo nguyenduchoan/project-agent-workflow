@@ -1,0 +1,23 @@
+{
+  "name": "agile-agent-workflow",
+  "version": "2.0.0",
+  "description": "Give each coding task its own Git worktree, reserve files and verify changes before integration.",
+  "author": {
+    "name": "nguyenduchoan",
+    "url": "https://github.com/nguyenduchoan"
+  },
+  "homepage": "https://github.com/nguyenduchoan/project-agent-workflow/blob/feature/open-agile-skill/AGILE.md",
+  "repository": "https://github.com/nguyenduchoan/project-agent-workflow",
+  "license": "MIT",
+  "keywords": [
+    "agile",
+    "coding-agents",
+    "git-worktrees",
+    "code-review",
+    "software-delivery"
+  ],
+  "displayName": "Agile Agent Workflow",
+  "icon": "./skills/agile-agent-workflow/assets/logo.png",
+  "documentationUrl": "https://github.com/nguyenduchoan/project-agent-workflow/blob/feature/open-agile-skill/AGILE.md",
+  "supportUrl": "https://github.com/nguyenduchoan/project-agent-workflow/issues"
+}

@@ -1,16 +1,24 @@
-# Project Agent Workflow
+# Agile Agent Workflow
+
+![Agile Agent Workflow by nguyenduchoan. One task. One worktree. Verified changes.](brand/social-preview.png)
+
+Coordinate coding agents in isolated Git worktrees. Each task has an owner, reserved paths and
+evidence for review. Check the result against the target branch before marking the task done.
+
+[Quick start](#quick-start-for-coding-agents) · [Tiếng Việt](AGILE.vi.md) · [Brand and plugin preview](brand/README.md)
+
+## Choose a workflow
 
 Choose one skill for your Git project. Both run locally with Python 3.10+ and Git.
 
 | If your project needs | Start here |
 | --- | --- |
-| One or more coding agents implementing and verifying changes in isolated Git worktrees | [Coding Agent Workflow](AGILE.md) · [Hướng dẫn tiếng Việt](AGILE.vi.md) · `./install-agile.sh` |
+| One or more coding agents implementing and verifying changes in isolated Git worktrees | [Agile Agent Workflow](AGILE.md) · [Hướng dẫn tiếng Việt](AGILE.vi.md) · `./install-agile.sh` |
 | A permanent registry of tasks, architecture decisions and review evidence | [Project Agent Workflow](#basic-usage) · `./install.sh` |
 
 ## Quick start for coding agents
 
-**Coding Agent Workflow** combines risk checks, file reservations and integration checks.
-Its skill ID is `$agile-software-delivery`. From the reviewed distribution checkout, replace
+From the reviewed distribution checkout, replace
 `../my-project` with the target Git project. Add `--dry-run` to preview.
 
 ```sh
@@ -22,11 +30,19 @@ Add `--claude` for Claude Code and `--lang vi` for Vietnamese. Use the same comm
 instructions and preserves existing ones. Review the architecture overview and share the setup
 through Git. Teammates pulling that commit can use the skill directly.
 
+Use `$agile-agent-workflow` in Codex or `/agile-agent-workflow` for a project skill in Claude Code.
+If your project already uses `agile-software-delivery`, read the [migration guide](AGILE.md#upgrading-an-existing-project).
+The [plugin preview](plugins/agile-agent-workflow) is available for local evaluation.
+There is no public marketplace listing for this preview.
+
 See [installation and first task](AGILE.md#install-in-a-project) or
 [cài đặt và giao việc bằng tiếng Việt](AGILE.vi.md#cài-vào-một-dự-án).
 The rest of this page describes the separate `$project-agent-workflow` skill.
 
-## Why this exists
+## Project Agent Workflow
+
+The original registry keeps task history, review evidence and architecture decisions together
+in the project's `.agents` directory. Install this skill with `./install.sh`.
 
 Agent instructions often start as useful project notes and then become a large,
 unversioned context dump. This package keeps the reusable workflow small and
@@ -313,7 +329,7 @@ installation contract and [SECURITY.md](SECURITY.md) for the threat model.
 ```sh
 python3 tests/verify_package.py
 for script in install.sh install-agile.sh scripts/install.sh tests/test_install.sh; do sh -n "$script" || exit 1; done
-python3 -m compileall -q scripts tests agile-software-delivery/scripts
+python3 -m compileall -q scripts tests plugins/agile-agent-workflow/skills/agile-agent-workflow/scripts
 python3 -m unittest discover -s tests -p 'test_*.py'
 ./tests/test_install.sh
 ```

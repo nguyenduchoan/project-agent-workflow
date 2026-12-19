@@ -1,1 +1,1 @@
-"""Tests for the independent agile-software-delivery package."""
+"""Tests for the independent agile-agent-workflow package."""

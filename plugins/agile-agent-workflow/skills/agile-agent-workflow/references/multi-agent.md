@@ -26,7 +26,7 @@ For example, one change adds a timeout and the other adds a retry limit to separ
 tracked client. From the main checkout, after syncing, use the following commands.
 
 ```sh
-helper=.agents/skills/agile-software-delivery/scripts/workflow.py
+helper=.agents/skills/agile-agent-workflow/scripts/workflow.py
 python3 "$helper" start --id timeout --owner writer-a --title "Add a timeout" \
   --base main --target main --scope src/client.py --shared-path src/client.py --scope tests/test_timeout.py
 python3 "$helper" start --id retries --owner writer-b --title "Limit retries" \

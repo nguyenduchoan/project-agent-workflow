@@ -17,7 +17,7 @@ boundary, observed behavior, and whether the issue can overwrite files, follow a
 symlink, escape the target repository, expose sensitive data, or execute untrusted
 content.
 
-## Coding Agent Workflow
+## Agile Agent Workflow
 
 The independent Agile installer reads its own reviewed manifest and targets an explicitly
 selected Git checkout. It can add skill files, a policy, an architecture overview and

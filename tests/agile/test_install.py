@@ -73,7 +73,7 @@ class InstallTest(GitCase):
         self.assertIn("+ CLAUDE.md", result.stdout)
         self.assertEqual(before, self.snapshot())
         installed = self.launch(*args)
-        self.assertIn("$agile-software-delivery", installed.stdout)
+        self.assertIn("$agile-agent-workflow", installed.stdout)
         for name, host in (("AGENTS.md", ".agents"), ("CLAUDE.md", ".claude")):
             text = (self.root / name).read_text(encoding="utf-8")
             self.assertIn("trợ lý lập trình", text)
@@ -125,8 +125,8 @@ class InstallTest(GitCase):
             self.assertFalse((self.root / name).exists())
         self.init("--guides")
         guide = (self.root / "AGENTS.md").read_text()
-        self.assertIn("Coding Agent Workflow", guide)
-        self.assertIn("(.codex/skills/agile-software-delivery/SKILL.md)", guide)
+        self.assertIn("Agile Agent Workflow", guide)
+        self.assertIn("(.codex/skills/agile-agent-workflow/SKILL.md)", guide)
 
     def test_guide_rejected_by_existing_policy_is_caught_before_writes(self):
         self.set_policy(commit=False)
@@ -135,6 +135,26 @@ class InstallTest(GitCase):
         self.assertEqual(before, self.snapshot())
         self.launch("--repo", ".", "--claude")
         self.assertFalse((self.root / "CLAUDE.md").exists())
+
+    def test_source_commands_from_version_one_use_the_new_package(self):
+        old = ROOT / "agile-software-delivery/scripts"
+        self.run_script(old / "init.py", "--guides")
+        self.assertTrue((self.skill / "SKILL.md").is_file())
+        self.assertFalse((self.root / ".agents/skills/agile-software-delivery").exists())
+        self.run_script(old / "workflow.py", "check")
+
+    def test_existing_old_skill_blocks_mixed_install_without_mutation(self):
+        for host in (".agents", ".codex", ".claude"):
+            with self.subTest(host=host):
+                old = self.root / host / "skills/agile-software-delivery"
+                self.write(old, "SKILL.md", "Keep the old project skill and all its customizations.")
+                before = self.snapshot()
+                for mode in ((), ("--dry-run",), ("--check",)):
+                    output = self.launch("--repo", ".", "--guides", *mode, ok=False)
+                    self.assertIn("agile-software-delivery", output.stderr)
+                    self.assertEqual(before, self.snapshot())
+                self.assertFalse(self.skill.exists())
+                shutil.rmtree(old)
 
     def test_launcher_requires_target_and_stops_before_linked_guides(self):
         before = self.snapshot()

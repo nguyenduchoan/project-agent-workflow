@@ -1,0 +1,43 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agile-agent-workflow",
+  "version": "2.0.0",
+  "description": "Give each coding task its own Git worktree, reserve files and verify changes before integration.",
+  "author": {
+    "name": "nguyenduchoan",
+    "url": "https://github.com/nguyenduchoan"
+  },
+  "homepage": "https://github.com/nguyenduchoan/project-agent-workflow/blob/feature/open-agile-skill/AGILE.md",
+  "repository": "https://github.com/nguyenduchoan/project-agent-workflow",
+  "license": "MIT",
+  "keywords": [
+    "agile",
+    "coding-agents",
+    "git-worktrees",
+    "code-review",
+    "software-delivery"
+  ],
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Agile Agent Workflow",
+        "shortDescription": "Coordinate coding agents in isolated Git worktrees",
+        "longDescription": "Give each coding task its own Git worktree, reserve files and verify changes before integration. Keep one task record, scale testing to the risk and confirm that the target branch received the change.",
+        "developerName": "nguyenduchoan",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://github.com/nguyenduchoan/project-agent-workflow/blob/feature/open-agile-skill/AGILE.md",
+        "defaultPrompt": [
+          "Use Agile Agent Workflow to plan and verify a change in this Git project."
+        ],
+        "brandColor": "#0B1D31",
+        "composerIcon": "./skills/agile-agent-workflow/assets/logo.png",
+        "logo": "./skills/agile-agent-workflow/assets/logo.png"
+      }
+    }
+  }
+}

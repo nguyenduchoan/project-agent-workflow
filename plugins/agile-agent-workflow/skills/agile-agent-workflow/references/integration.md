@@ -34,7 +34,7 @@ uses non-forced removal only for newly closed work.
 In a checkout of the commit under review, run the following alongside the project's build and tests.
 
 ```sh
-python3 .agents/skills/agile-software-delivery/scripts/workflow.py check --ref HEAD
+python3 .agents/skills/agile-agent-workflow/scripts/workflow.py check --ref HEAD
 ```
 
 This checks the documentation policy in that commit. Ownership and uncommitted file checks require

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512" role="img" aria-labelledby="title">
+  <title id="title">Agile Agent Workflow</title>
+  <rect width="128" height="128" rx="28" fill="#0B1D31"/>
+  <path d="M24 96 57 30Q60 24 63 30L96 96" fill="none" stroke="#F7F9FE" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M70 79 101 47" fill="none" stroke="#0B1D31" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m54 73 11 11 36-37" fill="none" stroke="#41E3BA" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="101" cy="47" r="10" fill="#41E3BA"/>
+  <circle cx="101" cy="47" r="4" fill="#0B1D31"/>
+</svg>

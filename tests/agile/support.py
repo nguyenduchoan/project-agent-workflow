@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILL = ROOT / "agile-software-delivery"
+SKILL = ROOT / "plugins/agile-agent-workflow/skills/agile-agent-workflow"
 SCRIPTS = SKILL / "scripts"
 WORKFLOW = SCRIPTS / "workflow.py"
 INIT = SCRIPTS / "init.py"

@@ -1,13 +1,13 @@
 ---
-name: agile-software-delivery
-description: Use Coding Agent Workflow to deliver multi-step Git changes with one or more coding agents. Coordinate writers in isolated worktrees, verify risk and architecture decisions, hand off work and confirm integration. Use in projects that adopt this workflow or when asked to set it up. Skip standalone questions and trivial edits.
+name: agile-agent-workflow
+description: Use Agile Agent Workflow to deliver multi-step Git changes with one or more coding agents. Coordinate writers in isolated worktrees, verify risk and architecture decisions, hand off work and confirm integration. Use in projects that adopt this workflow or when asked to set it up. Skip standalone questions and trivial edits.
 license: MIT
 metadata:
-  version: "1.3.0"
-  homepage: "https://github.com/nguyenduchoan/project-agent-workflow"
+  version: "2.0.0"
+  homepage: "https://github.com/nguyenduchoan/project-agent-workflow/blob/feature/open-agile-skill/AGILE.md"
 ---
 
-# Coding Agent Workflow
+# Agile Agent Workflow
 
 Deliver the requested outcome within the user's authority and the project's rules. Choose the approach,
 tools and depth of investigation. Work through ordinary failures. Ask only when a material decision,
@@ -33,6 +33,8 @@ See [risk and architecture](references/decisions.md) for sensitive changes and e
 ## Own the work
 
 For setup, first use, an existing branch or exact commands, see [task lifecycle](references/lifecycle.md).
+If the project already has `agile-software-delivery`, use that installed version and its own helper.
+Keep the current setup until the team chooses to migrate.
 Use the project's reviewed `workflow.py`. Run `sync` and `status --format text` before assigning work.
 Preserve unrelated edits. Reuse the matching assignment or use `start` or `adopt` with a real base,
 target, scope and optional `--mode`. Work only in the assigned worktree. One task carries the outcome,

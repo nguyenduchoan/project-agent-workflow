@@ -29,7 +29,7 @@ jobs:
             sh -n "$script" || exit 1
           done
       - name: Compile Python sources
-        run: python3 -m compileall -q scripts tests agile-software-delivery/scripts
+        run: python3 -m compileall -q scripts tests plugins/agile-agent-workflow/skills/agile-agent-workflow/scripts
       - name: Run validator unit tests
         run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Run end-to-end tests
@@ -53,4 +53,4 @@ jobs:
       - name: Run official Agent Skills validation
         run: skills-ref validate "$RUNNER_TEMP/project-agent-workflow"
       - name: Validate the independent Agile skill
-        run: skills-ref validate agile-software-delivery
+        run: skills-ref validate plugins/agile-agent-workflow/skills/agile-agent-workflow

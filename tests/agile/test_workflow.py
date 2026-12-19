@@ -768,7 +768,7 @@ class MarkdownPolicyTest(WorkflowCase):
         self.assertEqual(self.cli("check").stderr, "")
 
     def test_vendored_skill_markdown_is_package_content(self):
-        self.write(self.root, ".agents/skills/agile-software-delivery/references/extra.md",
+        self.write(self.root, ".agents/skills/agile-agent-workflow/references/extra.md",
                    "Install into ~/.claude/skills\n")
         self.cli("check")
 

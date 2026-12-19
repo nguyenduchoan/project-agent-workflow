@@ -1,4 +1,0 @@
-interface:
-  display_name: "Coding Agent Workflow"
-  short_description: "Coordinate coding agents and verify Git changes"
-  default_prompt: "Use $agile-software-delivery to implement this change in an isolated worktree, verify the result and report remaining risks."

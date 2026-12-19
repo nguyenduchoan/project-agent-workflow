@@ -72,8 +72,8 @@ may also carry the version 2 sections above. To migrate, move the lists into `ma
   `~/...`, `C:\...`) and match no `forbidden_patterns`. URLs are fine.
 - Each task record parses, is named `<id>.md`, has an open status, and no two records share a branch or an active
   owner.
-- Markdown inside a vendored copy of this skill (`.agents/skills/agile-software-delivery/`,
-  `.codex/skills/agile-software-delivery/`, `.claude/skills/agile-software-delivery/`) is package content and is
+- Markdown inside a vendored copy of this skill (`.agents/skills/agile-agent-workflow/`,
+  `.codex/skills/agile-agent-workflow/`, `.claude/skills/agile-agent-workflow/`) is package content and is
   skipped.
 
 `check` reads the working tree, `check --staged` the index and `check --ref <commit>` a commit; the policy always
