@@ -16,15 +16,17 @@ inside an existing Git repository.
 
    ```sh
    python3 tests/verify_package.py
-   sh -n install.sh scripts/install.sh tests/test_install.sh
-   python3 -m compileall -q scripts tests
+   for script in install.sh install-agile.sh scripts/install.sh tests/test_install.sh; do sh -n "$script" || exit 1; done
+   python3 -m compileall -q scripts tests agile-software-delivery/scripts
    python3 -m unittest discover -s tests -p 'test_*.py'
    ./tests/test_install.sh
    ```
 
-## Agile Software Delivery
+## Coding Agent Workflow
 
-Maintain the independent skill under `agile-software-delivery/`. Keep its sorted
+Maintain the independent skill under `agile-software-delivery/`. The launcher `install-agile.sh`
+belongs to the distribution only. Keep its implementation in `scripts/init.py` inside the skill.
+Keep the skill's sorted
 `skill-manifest.txt` limited to its runtime files. Keep tests in `tests/agile/` and
 examples generic. Preserve version 1 policy support and test public command behavior in
 disposable Git repositories. Keep the version in its skill metadata and helper aligned.

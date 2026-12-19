@@ -1,22 +1,30 @@
 # Project Agent Workflow
 
-A repository-scoped Agent Skill for durable task records, progressive architecture
-context, review evidence, and risk-based architecture gates.
-
-The installer keeps generic workflow state under the target repository's `.agents`
-directory and copies the skill to each selected trusted host discovery path. The
-parent Git repository tracks the complete managed state, so a normal clone,
-branch, pull request, or merge carries the same workflow to every contributor.
-
-## Choose a workflow
+Choose one skill for your Git project. Both run locally with Python 3.10+ and Git.
 
 | If your project needs | Start here |
 | --- | --- |
-| Durable task history, risk checks and architecture decisions | [Project Agent Workflow](#basic-usage) with the root installer |
-| One task with risk-based checks, architecture evidence, file reservations and Git integration | [Agile Software Delivery](AGILE.md) · [Hướng dẫn tiếng Việt](AGILE.vi.md) |
+| One or more coding agents implementing and verifying changes in isolated Git worktrees | [Coding Agent Workflow](AGILE.md) · [Hướng dẫn tiếng Việt](AGILE.vi.md) · `./install-agile.sh` |
+| A permanent registry of tasks, architecture decisions and review evidence | [Project Agent Workflow](#basic-usage) · `./install.sh` |
 
-For the combined workflow, install Agile alone. It has its own [installer](agile-software-delivery/scripts/init.py) and MIT license.
-The root installer ships only Project Agent Workflow. The rest of this page describes the root package.
+## Quick start for coding agents
+
+**Coding Agent Workflow** combines risk checks, file reservations and integration checks.
+Its skill ID is `$agile-software-delivery`. From the reviewed distribution checkout, replace
+`../my-project` with the target Git project. Add `--dry-run` to preview.
+
+```sh
+./install-agile.sh --repo ../my-project --guides
+```
+
+Add `--claude` for Claude Code and `--lang vi` for Vietnamese. Use the same command with
+`--check` to verify the installed files without writing. `--guides` creates missing project
+instructions and preserves existing ones. Review the architecture overview and share the setup
+through Git. Teammates pulling that commit can use the skill directly.
+
+See [installation and first task](AGILE.md#install-in-a-project) or
+[cài đặt và giao việc bằng tiếng Việt](AGILE.vi.md#cài-vào-một-dự-án).
+The rest of this page describes the separate `$project-agent-workflow` skill.
 
 ## Why this exists
 
@@ -304,8 +312,8 @@ installation contract and [SECURITY.md](SECURITY.md) for the threat model.
 
 ```sh
 python3 tests/verify_package.py
-sh -n install.sh scripts/install.sh tests/test_install.sh
-python3 -m compileall -q scripts tests
+for script in install.sh install-agile.sh scripts/install.sh tests/test_install.sh; do sh -n "$script" || exit 1; done
+python3 -m compileall -q scripts tests agile-software-delivery/scripts
 python3 -m unittest discover -s tests -p 'test_*.py'
 ./tests/test_install.sh
 ```

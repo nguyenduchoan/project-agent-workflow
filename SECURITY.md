@@ -17,11 +17,15 @@ boundary, observed behavior, and whether the issue can overwrite files, follow a
 symlink, escape the target repository, expose sensitive data, or execute untrusted
 content.
 
-## Agile Software Delivery
+## Coding Agent Workflow
 
 The independent Agile installer reads its own reviewed manifest and targets an explicitly
 selected Git checkout. It can add skill files, a policy, an architecture overview and
-local ignore entries. It refuses conflicting destinations. It does not execute the target's
+local ignore entries. The optional `--guides` flag creates a missing `AGENTS.md` and, with
+`--claude`, a missing `CLAUDE.md`. Existing guides are preserved. Inspect their instructions before
+use. The `--check` option verifies the selected package files and policy without writing. It does
+not certify the content of existing guides or the accuracy of architecture notes.
+The installer refuses conflicting destinations. It does not execute the target's
 installed helper. Review the source checkout and target before running it. A failed disk
 write or post-install policy check can leave new files to inspect with Git.
 

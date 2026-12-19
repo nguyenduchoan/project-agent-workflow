@@ -1,10 +1,12 @@
-# Agile Software Delivery
+# Coding Agent Workflow
 
 [Tiếng Việt](AGILE.vi.md) · [Agent instructions](agile-software-delivery/SKILL.md) · [MIT license](agile-software-delivery/LICENSE)
 
-Use this independent skill to reserve files, assign Git worktrees, check acceptance evidence and
+Use `$agile-software-delivery` with one or more coding agents to reserve files, assign Git worktrees, check acceptance evidence and
 reconcile integrated work. It works from the command line with Git and the Python standard library.
 No hosted coordination service or global configuration is required.
+
+[Install in a project](#install-in-a-project) · [Use an existing installation](#after-pulling-a-project) · [First task](#first-task)
 
 ## One task, proportional verification
 
@@ -24,28 +26,40 @@ and integration evidence. A team can use these features from one installation an
 
 ## Choose a workflow
 
-| Decision | Project Agent Workflow | Agile Software Delivery |
+| Decision | Project Agent Workflow | Coding Agent Workflow |
 | --- | --- | --- |
 | Best fit | Long-lived review and architecture records | Concurrent implementation in isolated worktrees |
 | Main checks | Risk, architecture impact, evidence, freshness and sensitive text | Risk, architecture impact, sensitive text, ownership, scope and Git integration |
 | Trade-off | More records to maintain. No automatic writer worktree allocation | Local coordination only. Teams must agree on ownership across clones |
 | History | Active and historical records under `.agents/` | Open records under `docs/agile/tasks/`, decisions in the overview, completed work in Git and code review |
-| Entry point | `./install.sh` | `agile-software-delivery/scripts/init.py` |
+| Entry point | `./install.sh` | `./install-agile.sh` |
 
-Install Agile alone for the combined workflow. The original package remains available for projects
+Install Coding Agent Workflow alone for the combined workflow. The original package remains available for projects
 that require a permanent registry, bidirectional record links and age-based validation. It has a
 separate installer and record format. Existing records are never migrated implicitly.
 
 ## Install in a project
 
 Use Python 3.10+ and Git supporting `git worktree list --porcelain -z` on Linux or macOS.
-Review the source at a pinned commit. From the distribution checkout, substitute an existing Git
-project for `../my-project`. Preview all destinations before writing.
+If the project already contains the skill and policy, [check that installation](#after-pulling-a-project).
+For a new installation, start in the target project. Clone this distribution beside it once.
 
 ```sh
-python3 agile-software-delivery/scripts/init.py --repo ../my-project --dry-run
-python3 agile-software-delivery/scripts/init.py --repo ../my-project
+git clone --single-branch --branch feature/open-agile-skill https://github.com/nguyenduchoan/project-agent-workflow.git ../project-agent-workflow
 ```
+
+Review the source revision and use that checkout for all three commands. Run them from your project.
+
+```sh
+../project-agent-workflow/install-agile.sh --repo . --guides --dry-run
+../project-agent-workflow/install-agile.sh --repo . --guides
+../project-agent-workflow/install-agile.sh --repo . --guides --check
+```
+
+The first command previews changes. The second installs. The third compares installed files against
+the distribution, checks the project policy and exits with a nonzero status if setup is incomplete.
+It leaves customized guidance, architecture and policy intact. Keep the same options across all three steps.
+The launcher runs `python3 agile-software-delivery/scripts/init.py` from the distribution with the supplied arguments.
 
 The installer copies only the Agile manifest into `.agents/skills/agile-software-delivery/`.
 Use `--claude` to also install under `.claude/skills/`. An existing `.codex/workflow-policy.json`
@@ -55,6 +69,7 @@ The installer refuses conflicting files before writing. Review any existing pack
 
 | Setting for new projects | Default | Example |
 | --- | --- | --- |
+| Project guidance | Keep existing files | `--guides` creates missing `AGENTS.md` and, with `--claude`, `CLAUDE.md` |
 | Record and message language | English | `--lang vi` |
 | Allowed branch prefixes | `feature,fix,hotfix,chore,spike` | `--kinds topic,hotfix` |
 | Markdown policy | Warn about unexpected paths or content | `--markdown enforce` |
@@ -63,6 +78,24 @@ The installer refuses conflicting files before writing. Review any existing pack
 Inspect `git status --short` in the project. Describe the real system in the overview and commit
 the reviewed setup to the intended base before starting a task. The installer never stages, commits
 or pushes. It does not install Git hooks or change discovery settings outside the selected checkout.
+
+If a guide already exists, `--guides` preserves it. Review the link printed by the installer.
+When appropriate, include a line like the following in your existing project instructions.
+
+> For multi-step Git changes, use `$agile-software-delivery` and read `.agents/skills/agile-software-delivery/SKILL.md`.
+
+## After pulling a project
+
+Once the setup is tracked, a fresh clone of your project includes the skill. From that project,
+review the installed code, then check it locally. No distribution checkout is needed.
+For legacy projects with `.codex/workflow-policy.json`, substitute `.codex` for `.agents`.
+
+```sh
+python3 .agents/skills/agile-software-delivery/scripts/workflow.py check
+```
+
+Ask an agent to use `$agile-software-delivery`. If it does not discover skills automatically,
+point it to the project's `SKILL.md` at the path above. Each clone has its own local reservations.
 
 ## First task
 

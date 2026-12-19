@@ -24,7 +24,10 @@ jobs:
       - name: Verify package boundary
         run: python3 tests/verify_package.py
       - name: Check script syntax
-        run: sh -n install.sh scripts/install.sh tests/test_install.sh
+        run: |
+          for script in install.sh install-agile.sh scripts/install.sh tests/test_install.sh; do
+            sh -n "$script" || exit 1
+          done
       - name: Compile Python sources
         run: python3 -m compileall -q scripts tests agile-software-delivery/scripts
       - name: Run validator unit tests

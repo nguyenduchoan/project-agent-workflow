@@ -1,13 +1,13 @@
 ---
 name: agile-software-delivery
-description: Deliver multi-step Git changes with risk-based verification, architecture decisions, isolated worktrees and merge checks. Use for projects that adopt this workflow, or when asked to set it up, coordinate writers, hand off work or reconcile integration. Skip standalone questions and trivial edits.
+description: Use Coding Agent Workflow to deliver multi-step Git changes with one or more coding agents. Coordinate writers in isolated worktrees, verify risk and architecture decisions, hand off work and confirm integration. Use in projects that adopt this workflow or when asked to set it up. Skip standalone questions and trivial edits.
 license: MIT
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
   homepage: "https://github.com/nguyenduchoan/project-agent-workflow"
 ---
 
-# Agile Software Delivery
+# Coding Agent Workflow
 
 Deliver the requested outcome within the user's authority and the project's rules. Choose the approach,
 tools and depth of investigation. Work through ordinary failures. Ask only when a material decision,

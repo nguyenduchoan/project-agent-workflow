@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install a reviewed Agile Software Delivery package in one Git checkout."""
+"""Install or check Coding Agent Workflow (agile-software-delivery) in one Git project."""
 
 import argparse
 from dataclasses import dataclass
@@ -39,6 +39,26 @@ Dựa vào mã nguồn, mô tả mục đích, các thành phần, giao tiếp g
 giới hạn và lệnh kiểm tra. Chỉ giữ những quyết định còn hiệu lực.
 """,
 }
+
+
+def guide_files(host, claude):
+    yield "AGENTS.md", host + "/skills/" + NAME + "/SKILL.md"
+    if claude:
+        yield "CLAUDE.md", ".claude/skills/" + NAME + "/SKILL.md"
+
+
+def guide_text(skill, language):
+    if language == "vi":
+        return ("# Quy trình cho trợ lý lập trình\n\n"
+                f"Khi thay đổi mã qua nhiều bước, đọc và áp dụng [{NAME}]({skill}) trong dự án.\n"
+                "Kiểm tra công việc hiện có trước khi tạo nhánh và thư mục Git riêng. "
+                "Giữ nguyên thay đổi ngoài phạm vi và kiểm chứng kết quả trước khi bàn giao.\n"
+                "Với câu hỏi hoặc chỉnh sửa đơn giản, xử lý trực tiếp.\n")
+    return ("# Coding Agent Workflow\n\n"
+            f"For multi-step Git changes, read and follow the project skill [{NAME}]({skill}).\n"
+            "Check existing assignments before creating a worktree. Preserve unrelated edits and "
+            "verify the outcome before handoff.\n"
+            "Handle questions and trivial edits directly.\n")
 
 
 def checked(root, name):
@@ -136,6 +156,13 @@ def plan(root, args, source=SOURCE):
             add(prefix + name, value)
     if content is not None:
         add(policy_name, content)
+    if args.guides:
+        for name, skill in guide_files(host, args.claude):
+            text = guide_text(skill, policy.language)
+            if (not checked(root, name).exists() and policy.mode == "enforce" and not policy.is_legacy(name)
+                    and (not policy.allows(name) or any(pattern.search(text) for pattern in policy.forbidden))):
+                raise ValueError("Guide blocked by project policy / Chính sách dự án chặn tệp hướng dẫn: " + name)
+            add(name, text.encode(), keep=True)
     overview = policy.architecture + "/overview.md"
     add(overview, OVERVIEW[policy.language].encode(), keep=True)
     ignore = checked(root, ".gitignore")
@@ -157,7 +184,11 @@ def main():
     parser.add_argument("--kinds", help="allowed branch prefixes, comma separated, default first")
     parser.add_argument("--markdown", choices=("warn", "enforce", "off"), help="documentation policy")
     parser.add_argument("--claude", action="store_true", help="also copy to .claude/skills")
-    parser.add_argument("--dry-run", action="store_true", help="check the entire plan without writing")
+    parser.add_argument("--guides", action="store_true",
+                        help="create missing AGENTS.md and, with --claude, CLAUDE.md. Preserve existing guides")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--dry-run", action="store_true", help="preview the plan without writing")
+    action.add_argument("--check", action="store_true", help="verify this installation without writing")
     parser.add_argument("--version", action="version", version=wf.__version__)
     args = parser.parse_args()
     if args.kinds is not None:
@@ -166,18 +197,30 @@ def main():
     try:
         root = Path(wf.git(args.repo, "rev-parse", "--show-toplevel")).resolve()
         changes, host, overview = plan(root, args)
+        print("Coding Agent Workflow", wf.__version__, "·", "$" + NAME)
+        print("Project / Dự án:", root)
         for change in changes:
             print("+" if change.before is None else "~", change.name)
+        if args.guides:
+            for name, skill in guide_files(host, args.claude):
+                if not any(change.name == name for change in changes):
+                    print("Preserved / Giữ nguyên:", name, "· Review link / Kiểm tra liên kết:", skill)
         if args.dry_run:
             print("Preview only / Chỉ xem trước")
             return 0
-        for change in changes:
-            change.apply(root)
+        if args.check:
+            if changes:
+                raise ValueError("Incomplete installation / Cài đặt chưa đầy đủ")
+        else:
+            for change in changes:
+                change.apply(root)
         flow = wf.Workflow(root)
         wf.set_language(flow.policy.language)
         for warning in flow.documents():
             print(wf.t("warning") + warning, file=sys.stderr)
         print(wf.t("check_ok"))
+        if args.check:
+            return 0
         print("Review / Kiểm tra:", overview)
         print("Commit the reviewed setup on the base before start. / "
               "Lưu phần thiết lập đã kiểm tra vào Git trên nhánh nền trước khi bắt đầu.")

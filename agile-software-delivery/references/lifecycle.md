@@ -8,13 +8,19 @@ Use the corresponding `<layout>/skills/agile-software-delivery/scripts/workflow.
 Keep one reviewed helper version across worktrees. For the original Project Agent Workflow
 registry alone, follow its existing project rules. Avoid creating a second task for the same change.
 
-Install only if requested. From the package checkout preview the target, then apply the reviewed
+If the project already tracks its setup, use the installed skill and run its `workflow.py check`.
+Install only if requested. From the distribution checkout preview the target, then apply the reviewed
 plan without `--dry-run`. Add `--lang vi` for Vietnamese records and `--claude` for a Claude Code copy.
+With `--guides` the installer creates missing project instructions and preserves existing ones.
 
 ```sh
-python3 agile-software-delivery/scripts/init.py --repo ../my-project --dry-run
-python3 agile-software-delivery/scripts/init.py --repo ../my-project
+./install-agile.sh --repo ../my-project --guides --dry-run
+./install-agile.sh --repo ../my-project --guides
+./install-agile.sh --repo ../my-project --guides --check
 ```
+
+When only the standalone skill is available, run `python3 scripts/init.py` from its own directory
+with the same arguments. Use the same reviewed version for installation and verification.
 
 Review the policy and fill the architecture overview from real code. The base commit must already
 contain the setup. Commit it when authorized or use the project's review process to integrate it first.

@@ -24,6 +24,7 @@ REQUIRED_RELEASE_FILES = (
     "AGILE.md",
     "AGILE.vi.md",
     "agile-software-delivery/skill-manifest.txt",
+    "install-agile.sh",
     "tests/agile/test_coordination.py",
     "tests/agile/test_install.py",
     "tests/agile/test_risk.py",
@@ -267,13 +268,14 @@ def main() -> int:
         for entry in entries
         if Path(entry).suffix.lower() in {".py", ".sh"}
     ]
+    runtime_code_paths.append(PACKAGE_ROOT / "install-agile.sh")
     runtime_code_paths.extend((PACKAGE_ROOT / "tests").glob("*.sh"))
     runtime_code_paths.extend((PACKAGE_ROOT / "tests").glob("*.py"))
     for path in sorted(set(runtime_code_paths)):
         if path.is_file() and path.stat().st_mode & 0o022:
             errors.append(f"runtime code is group/world-writable: {relative(path)}")
 
-    executable_paths = [PACKAGE_ROOT / "install.sh"]
+    executable_paths = [PACKAGE_ROOT / "install.sh", PACKAGE_ROOT / "install-agile.sh"]
     executable_paths.extend((PACKAGE_ROOT / "scripts").glob("*.sh"))
     executable_paths.extend((PACKAGE_ROOT / "scripts").glob("*.py"))
     executable_paths.extend((PACKAGE_ROOT / "tests").glob("*.sh"))

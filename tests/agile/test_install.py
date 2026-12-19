@@ -4,10 +4,11 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import unittest
 
-from .support import GitCase, INIT, SKILL, isolated_env
+from .support import GitCase, INIT, ROOT, SKILL, isolated_env
 
 
 class InstallTest(GitCase):
@@ -28,6 +29,12 @@ class InstallTest(GitCase):
 
     def init(self, *args, ok=True):
         return self.run_script(INIT, *args, ok=ok)
+
+    def launch(self, *args, cwd=None, ok=True):
+        result = subprocess.run([str(ROOT / "install-agile.sh"), *args], cwd=cwd or self.root, env=self.env,
+                                text=True, capture_output=True)
+        self.assertEqual(result.returncode == 0, ok, result.stderr + result.stdout)
+        return result
 
     def snapshot(self):
         return {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*")
@@ -54,6 +61,94 @@ class InstallTest(GitCase):
                                     if p.is_file()), files)
             for name in files:
                 self.assertEqual((destination / name).read_bytes(), (SKILL / name).read_bytes())
+
+    def test_launcher_from_target_and_fresh_clone_needs_no_reinstallation(self):
+        (self.root / "AGENTS.md").unlink()
+        self.commit(self.root, "no project guides yet")
+        args = ("--repo", ".", "--guides", "--lang", "vi", "--claude")
+        before = self.snapshot()
+        self.launch(*args, "--check", ok=False)
+        result = self.launch(*args, "--dry-run")
+        self.assertIn("+ AGENTS.md", result.stdout)
+        self.assertIn("+ CLAUDE.md", result.stdout)
+        self.assertEqual(before, self.snapshot())
+        installed = self.launch(*args)
+        self.assertIn("$agile-software-delivery", installed.stdout)
+        for name, host in (("AGENTS.md", ".agents"), ("CLAUDE.md", ".claude")):
+            text = (self.root / name).read_text(encoding="utf-8")
+            self.assertIn("trợ lý lập trình", text)
+            link = host + "/skills/" + SKILL.name + "/SKILL.md"
+            self.assertIn("(" + link + ")", text)
+            self.assertTrue((self.root / link).is_file())
+        self.assertFalse((self.root / ".agents/skills/project-agent-workflow").exists())
+        self.commit(self.root, "share project setup")
+        clone = self.base / "second checkout"
+        self.git("clone", "-q", str(self.root), str(clone), cwd=self.base)
+        self.launch(*args, "--check", cwd=clone)
+        self.run_script(clone / ".agents/skills" / SKILL.name / "scripts/workflow.py", "check", cwd=clone)
+        self.assertEqual(self.git("status", "--porcelain", cwd=clone), "")
+
+    def test_launcher_preserves_existing_guides_and_target_paths_with_spaces(self):
+        self.write(self.root, "CLAUDE.md", "# Team guidelines\n")
+        before = self.snapshot()
+        args = ("--repo", self.root.name, "--guides", "--claude")
+        output = self.launch(*args, cwd=self.base).stdout
+        self.assertIn("Preserved", output)
+        self.assertTrue(before.items() <= self.snapshot().items())
+        installed = self.snapshot()
+        self.launch(*args, "--check", cwd=self.base)
+        self.launch(*args, cwd=self.base)
+        self.assertEqual(installed, self.snapshot())
+
+    def test_check_reports_missing_and_modified_installation_without_repairing(self):
+        args = ("--repo", ".", "--guides")
+        self.launch(*args)
+        self.assertFalse((self.root / "CLAUDE.md").exists())
+        (self.skill / "references/integration.md").unlink()
+        missing = self.snapshot()
+        self.launch(*args, "--check", ok=False)
+        self.assertEqual(missing, self.snapshot())
+        self.launch(*args)
+        self.write(self.skill, "SKILL.md", "Project customizations\n")
+        changed = self.snapshot()
+        self.launch(*args, "--check", ok=False)
+        self.launch(*args, ok=False)
+        self.assertEqual(changed, self.snapshot())
+
+    def test_guides_are_opt_in_and_use_the_actual_legacy_location(self):
+        (self.root / "AGENTS.md").unlink()
+        custom = {"version": 1, "architecture_directory": "design", "task_directory": "work",
+                  "legacy_markdown": ["README.md", "AGENTS.md"]}
+        self.write(self.root, ".codex/workflow-policy.json", json.dumps(custom))
+        self.init("--claude")
+        for name in ("AGENTS.md", "CLAUDE.md"):
+            self.assertFalse((self.root / name).exists())
+        self.init("--guides")
+        guide = (self.root / "AGENTS.md").read_text()
+        self.assertIn("Coding Agent Workflow", guide)
+        self.assertIn("(.codex/skills/agile-software-delivery/SKILL.md)", guide)
+
+    def test_guide_rejected_by_existing_policy_is_caught_before_writes(self):
+        self.set_policy(commit=False)
+        before = self.snapshot()
+        self.launch("--repo", ".", "--guides", "--claude", ok=False)
+        self.assertEqual(before, self.snapshot())
+        self.launch("--repo", ".", "--claude")
+        self.assertFalse((self.root / "CLAUDE.md").exists())
+
+    def test_launcher_requires_target_and_stops_before_linked_guides(self):
+        before = self.snapshot()
+        self.launch("--guides", ok=False)
+        self.launch("--repo", ".", "--check", "--dry-run", ok=False)
+        self.launch("--repo", str(self.base), ok=False)
+        outside = self.write(self.base, "outside.md", "unrelated")
+        link = self.root / "CLAUDE.md"
+        link.symlink_to(outside)
+        self.launch("--repo", ".", "--guides", "--claude", ok=False)
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(outside.read_text(), "unrelated")
+        link.unlink()
+        self.assertEqual(before, self.snapshot())
 
     def test_vendored_helper_in_fresh_repository(self):
         self.init("--lang", "vi", "--kinds", "topic,urgent")

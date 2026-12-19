@@ -25,7 +25,7 @@ except ImportError:  # pragma: no cover - native Windows
     fcntl = None
     import msvcrt
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 SKILL_NAME = "agile-software-delivery"
 # New repositories keep the policy beside the shared skill copy in `.agents/`; `.codex/` is the 0.x layout.

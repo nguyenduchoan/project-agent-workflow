@@ -1,9 +1,11 @@
-# Agile Software Delivery cho dự án Git
+# Coding Agent Workflow – Quy trình cho trợ lý lập trình
 
 [English guide](AGILE.md) · [Hướng dẫn cho trợ lý](agile-software-delivery/SKILL.md) · [Giấy phép MIT](agile-software-delivery/LICENSE)
 
-Bộ công cụ này giúp nhóm phát triển giao việc, tách các thay đổi vào từng thư mục Git và xác nhận kết quả
-sau khi gộp mã. Có thể dùng trực tiếp bằng dòng lệnh hoặc cùng trợ lý lập trình. Không cần máy chủ điều phối.
+Gọi `$agile-software-delivery` để giao việc cho một hoặc nhiều trợ lý, tách các thay đổi vào từng thư mục
+Git và xác nhận kết quả sau khi gộp mã. Có thể dùng trực tiếp bằng dòng lệnh. Không cần máy chủ điều phối.
+
+[Cài lần đầu](#cài-vào-một-dự-án) · [Dự án đã cài](#khi-tải-dự-án-đã-cài-về-máy) · [Giao việc](#bắt-đầu-một-công-việc)
 
 ## Một công việc, một hồ sơ
 
@@ -28,37 +30,66 @@ Xem [quy tắc kiểm chứng](agile-software-delivery/references/decisions.md).
 
 ## Chọn quy trình
 
-| Tiêu chí | Project Agent Workflow | Agile Software Delivery |
+| Tiêu chí | Project Agent Workflow | Coding Agent Workflow |
 | --- | --- | --- |
 | Phù hợp khi | Cần lưu hồ sơ dài hạn, quyết định kiến trúc và bằng chứng đánh giá | Cần nhiều người hoặc trợ lý sửa mã đồng thời trong cùng một bản sao Git |
 | Điểm mạnh | Kiểm tra theo mức rủi ro, phát hiện thông tin nhạy cảm, theo dõi lịch sử | Kiểm tra rủi ro và thông tin nhạy cảm, giữ phạm vi tệp, kiểm tra gộp mã |
 | Giới hạn | Nhiều hồ sơ phải duy trì, không cấp riêng thư mục Git cho từng người | Khóa chỉ có hiệu lực trong một bản sao Git. Cần thống nhất người phụ trách giữa các máy |
 | Nơi lưu | Hồ sơ trong `.agents/` được đưa vào Git | Việc đang làm ở `docs/agile/tasks/`. Kiến trúc ở `docs/agile/architecture/`. Khi hoàn tất, tra lịch sử Git và yêu cầu gộp mã |
-| Cách cài | `./install.sh` ở thư mục gốc | `agile-software-delivery/scripts/init.py` |
+| Cách cài | `./install.sh` | `./install-agile.sh` |
 
-Chỉ cần cài Agile để dùng quy trình kết hợp. Gói gốc vẫn phù hợp với nhóm cần lưu hồ sơ lâu dài,
+Chỉ cần cài Coding Agent Workflow để dùng quy trình kết hợp. Gói gốc vẫn phù hợp với nhóm cần lưu hồ sơ lâu dài,
 kiểm tra liên kết hai chiều và thời hạn xác minh. Hai bộ cài độc lập và giữ nguyên hồ sơ cũ.
 Quy trình không phụ thuộc tên mô hình và không bắt buộc phân việc cho nhiều trợ lý.
 
 ## Cài vào một dự án
 
 Dùng Python 3.10 trở lên và Git hỗ trợ `git worktree list --porcelain -z` trên Linux hoặc macOS.
-Kiểm tra mã của phiên bản định dùng trước khi chạy. Từ thư mục kho phân phối, thay `../du-an` bằng đường dẫn
-đến dự án Git đã có. Lệnh đầu chỉ xem trước. Lệnh thứ hai ghi các tệp đã kiểm tra.
+Nếu dự án đã có bộ công cụ, hãy [kiểm tra bản đang dùng](#khi-tải-dự-án-đã-cài-về-máy).
+Để cài lần đầu, mở thư mục gốc của dự án Git cần cài. Tải kho phân phối về thư mục bên cạnh nếu chưa có.
 
 ```sh
-python3 agile-software-delivery/scripts/init.py --repo ../du-an --lang vi --dry-run
-python3 agile-software-delivery/scripts/init.py --repo ../du-an --lang vi
+git clone --single-branch --branch feature/open-agile-skill https://github.com/nguyenduchoan/project-agent-workflow.git ../project-agent-workflow
+```
+
+Sau khi kiểm tra mã nguồn của bộ cài, vẫn đứng trong dự án của bạn. Ba lệnh dưới đây lần lượt
+xem trước, cài đặt và kiểm tra bản cài. Chỉ lệnh thứ hai ghi tệp.
+
+```sh
+../project-agent-workflow/install-agile.sh --repo . --lang vi --guides --dry-run
+../project-agent-workflow/install-agile.sh --repo . --lang vi --guides
+../project-agent-workflow/install-agile.sh --repo . --lang vi --guides --check
 ```
 
 - Mặc định cài vào `.agents/skills/agile-software-delivery/`. Thêm `--claude` để cài thêm bản cho Claude Code.
   Nếu đã có chính sách phiên bản 1 trong `.codex/`, bộ cài giữ vị trí đó.
+- `--guides` tạo `AGENTS.md` nếu thiếu. Khi dùng cùng `--claude`, lệnh cũng tạo `CLAUDE.md` nếu thiếu.
+  Nếu đã có hướng dẫn, bộ cài giữ nguyên và in đường dẫn để bạn đối chiếu. Bỏ `--guides` nếu muốn tự viết.
+- `--check` đối chiếu tệp của gói với bản nguồn và kiểm tra chính sách dự án. Lệnh trả mã lỗi khi còn
+  thiếu tệp hoặc có xung đột. Dùng cùng các tùy chọn ở cả ba bước.
 - Dùng `--kinds feature,hotfix` nếu dự án chỉ cho phép hai tiền tố nhánh này. Mục đầu là mặc định.
   Chính sách tài liệu mặc định cảnh báo. Dùng `--markdown enforce` khi muốn chặn tài liệu sai quy định.
 - Bộ cài tạo chính sách, khung tổng quan kiến trúc nếu thiếu và thêm mục loại trừ dữ liệu tạm vào
   `.gitignore`. Tệp bị xung đột sẽ được báo để đối chiếu. Bộ cài giữ nguyên hướng dẫn dự án và cấu hình cá nhân.
 - Kiểm tra `git status --short`, điền kiến trúc theo mã thực tế, rồi đưa riêng các thay đổi thiết lập vào
   nhánh nền theo quy trình của nhóm. Bộ cài không tự lưu hay đẩy mã.
+
+Nếu cần bổ sung vào hướng dẫn đang có, có thể dùng dòng sau với đường dẫn mà bộ cài in ra.
+
+> Khi thay đổi mã qua nhiều bước, dùng `$agile-software-delivery` và đọc `.agents/skills/agile-software-delivery/SKILL.md`.
+
+## Khi tải dự án đã cài về máy
+
+Khi nhóm đã lưu bộ công cụ vào Git, các thành viên nhận được cùng phiên bản khi tải dự án.
+Sau khi xem mã nguồn, chạy lệnh dưới đây ngay trong dự án. Với chính sách `.codex/workflow-policy.json`,
+thay `.agents` bằng `.codex` trong lệnh.
+
+```sh
+python3 .agents/skills/agile-software-delivery/scripts/workflow.py check
+```
+
+Giờ có thể giao việc bằng `$agile-software-delivery`. Nếu trợ lý không tự tìm thấy bộ kỹ năng,
+hãy chỉ cho nó đường dẫn `SKILL.md` trong hướng dẫn của dự án. Mỗi bản sao Git giữ khóa công việc riêng.
 
 ## Bắt đầu một công việc
 

@@ -2,6 +2,13 @@
 
 All notable changes are recorded here. Versions follow Semantic Versioning.
 
+## Coding Agent Workflow 1.3.0 - Unreleased
+
+- Renamed the display title to Coding Agent Workflow. Kept the skill ID `agile-software-delivery`,
+  installation paths and existing policy formats.
+- Added `./install-agile.sh`, an optional `--guides` flag for missing project instructions and
+  a read-only `--check` for installations. Added a fresh-clone test for teams sharing setup in Git.
+
 ## Agile Software Delivery 1.2.0 - Unreleased
 
 - Combined risk-based delivery and credential checks with the existing worktree lifecycle.
