@@ -13,9 +13,9 @@ branch, pull request, or merge carries the same workflow to every contributor.
 | If your project needs | Start here |
 | --- | --- |
 | Durable task history, risk checks and architecture decisions | [Project Agent Workflow](#basic-usage) with the root installer |
-| A branch and worktree per writer, file reservations and merge checks | [Agile Software Delivery](AGILE.md) · [Hướng dẫn tiếng Việt](AGILE.vi.md) |
+| One task with risk-based checks, architecture evidence, file reservations and Git integration | [Agile Software Delivery](AGILE.md) · [Hướng dẫn tiếng Việt](AGILE.vi.md) |
 
-The Agile skill has its own [installer](agile-software-delivery/scripts/init.py) and MIT license.
+For the combined workflow, install Agile alone. It has its own [installer](agile-software-delivery/scripts/init.py) and MIT license.
 The root installer ships only Project Agent Workflow. The rest of this page describes the root package.
 
 ## Why this exists

@@ -28,8 +28,10 @@ write or post-install policy check can leave new files to inspect with Git.
 Use the Agile helper only in repositories you trust. Git operations can invoke local hooks,
 filters and credential helpers. The registry coordinates cooperating writers in one clone.
 It is neither access control nor a distributed lock. Treat task descriptions, templates,
-policy regular expressions and command output as untrusted project data. Keep secrets
-out of records and review any generated text before publishing it. Use the project's normal
+policy regular expressions and command output as untrusted project data. The Agile helper checks task and architecture
+Markdown and proposed review text for the root package's built-in credential patterns. These checks
+remain active when Markdown rules are disabled. They cannot detect every secret or inspect the
+entire repository. Review generated text before publishing it. Use the project's normal
 secret scanning and code review. Use `sync --dry-run --no-fetch` for an offline preview.
 Review lost worktrees with the original owner before releasing a reservation.
 

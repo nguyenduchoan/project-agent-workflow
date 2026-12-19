@@ -5,18 +5,40 @@
 Bộ công cụ này giúp nhóm phát triển giao việc, tách các thay đổi vào từng thư mục Git và xác nhận kết quả
 sau khi gộp mã. Có thể dùng trực tiếp bằng dòng lệnh hoặc cùng trợ lý lập trình. Không cần máy chủ điều phối.
 
+## Một công việc, một hồ sơ
+
+Bạn có thể giao mục tiêu, điều kiện phải giữ và bằng chứng muốn xem. Trợ lý tự đọc mã, chọn cách
+triển khai, kiểm tra giả định quan trọng nhất và xử lý lỗi trong phạm vi được phép. Ví dụ khi đổi
+định dạng dữ liệu, có thể giao việc như sau.
+
+> Đọc được cả định dạng sự kiện cũ và mới. Giữ tương thích với bên gửi hiện tại.
+> Kiểm tra cả hai định dạng và trường hợp dữ liệu sai. Chuẩn bị nội dung để tôi duyệt, chưa gộp mã.
+
+| Mức kiểm tra | Khi dùng | Bằng chứng cần có |
+| --- | --- | --- |
+| `LIGHT` (gọn) | Sửa lỗi nhỏ, dễ hoàn tác | Một kiểm tra tập trung chứng minh lỗi đã hết |
+| `STANDARD` (thông thường) | Tính năng hoặc tích hợp | Kết quả chính, trường hợp lỗi và khả năng tương thích |
+| `STRICT` (chặt chẽ) | Đổi dữ liệu, giao diện công khai, bảo mật hoặc phát hành | Kiểm thử, rủi ro, cách triển khai và khôi phục |
+
+Ví dụ trên cần mức chặt chẽ dù có thể chỉ sửa một tệp. Dùng `--mode strict` khi đổi giao diện công khai.
+Công cụ tự nâng mức nếu phạm vi đăng ký hoặc thay đổi thực tế chạm đường dẫn nhạy cảm. Với mức
+`STRICT`, ghi `risks` (rủi ro), `rollout` (triển khai), `rollback` (khôi phục) và tên phép kiểm tra
+đã đạt kèm `PASS` trong `validation`. Khi thay đổi kiến trúc, ghi quyết định lâu dài vào tài liệu kiến trúc.
+Xem [quy tắc kiểm chứng](agile-software-delivery/references/decisions.md).
+
 ## Chọn quy trình
 
 | Tiêu chí | Project Agent Workflow | Agile Software Delivery |
 | --- | --- | --- |
 | Phù hợp khi | Cần lưu hồ sơ dài hạn, quyết định kiến trúc và bằng chứng đánh giá | Cần nhiều người hoặc trợ lý sửa mã đồng thời trong cùng một bản sao Git |
-| Điểm mạnh | Kiểm tra theo mức rủi ro, phát hiện thông tin nhạy cảm, theo dõi lịch sử | Tách nhánh và thư mục làm việc, giữ phạm vi tệp, kiểm tra gộp mã |
+| Điểm mạnh | Kiểm tra theo mức rủi ro, phát hiện thông tin nhạy cảm, theo dõi lịch sử | Kiểm tra rủi ro và thông tin nhạy cảm, giữ phạm vi tệp, kiểm tra gộp mã |
 | Giới hạn | Nhiều hồ sơ phải duy trì, không cấp riêng thư mục Git cho từng người | Khóa chỉ có hiệu lực trong một bản sao Git. Cần thống nhất người phụ trách giữa các máy |
 | Nơi lưu | Hồ sơ trong `.agents/` được đưa vào Git | Việc đang làm ở `docs/agile/tasks/`. Kiến trúc ở `docs/agile/architecture/`. Khi hoàn tất, tra lịch sử Git và yêu cầu gộp mã |
 | Cách cài | `./install.sh` ở thư mục gốc | `agile-software-delivery/scripts/init.py` |
 
-Chọn một quy trình chính cho dự án. Hai gói có bộ cài và định dạng hồ sơ riêng. Cài Agile không chuyển đổi
-hồ sơ của gói còn lại. Với các nhóm cần cả hai, hãy xác định trách nhiệm của từng quy trình trước khi cài.
+Chỉ cần cài Agile để dùng quy trình kết hợp. Gói gốc vẫn phù hợp với nhóm cần lưu hồ sơ lâu dài,
+kiểm tra liên kết hai chiều và thời hạn xác minh. Hai bộ cài độc lập và giữ nguyên hồ sơ cũ.
+Quy trình không phụ thuộc tên mô hình và không bắt buộc phân việc cho nhiều trợ lý.
 
 ## Cài vào một dự án
 
@@ -49,7 +71,7 @@ helper=.agents/skills/agile-software-delivery/scripts/workflow.py
 python3 "$helper" sync
 python3 "$helper" status --format text
 python3 "$helper" start --id api-timeout --owner dev-a --title "Giới hạn thời gian chờ" \
-  --base origin/main --target origin/main --scope src/client.py --scope tests/test_client.py
+  --base origin/main --target origin/main --mode standard --scope src/client.py --scope tests/test_client.py
 ```
 
 1. Mở thư mục trả về trong trường `path`. Mỗi công việc có một `worktree` (thư mục làm việc Git riêng).
@@ -66,6 +88,10 @@ python3 "$helper" start --id api-timeout --owner dev-a --title "Giới hạn th�
 
 ## Làm việc song song và khôi phục
 
+- Nếu cùng công việc cần sửa thêm tệp, hãy đăng ký tệp đó trước khi sửa. Ví dụ, trong thư mục được giao,
+  chạy `python3 "$helper" extend --id api-timeout --owner dev-a --scope docs/agile/architecture/overview.md`.
+  Lệnh giữ nguyên nhánh và ghi chú, kiểm tra xung đột và tính lại mức rủi ro. Công việc đang chờ đánh giá
+  sẽ quay lại trạng thái đang làm. Cập nhật kết quả kiểm thử trước khi đề nghị đánh giá lại.
 - Hai công việc cùng đích không được giữ phạm vi chồng lấn. Ngoại lệ là một tệp đã được Git theo dõi
   mà cả hai khai báo bằng `--scope` và `--shared-path`. Phải kiểm thử kết quả gộp, kể cả khi Git không báo xung đột.
 - Hai đích khác nhau có thể sửa cùng đường dẫn. Nhánh cục bộ và nhánh được theo dõi trên máy chủ được

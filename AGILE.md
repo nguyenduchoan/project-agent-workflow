@@ -6,19 +6,35 @@ Use this independent skill to reserve files, assign Git worktrees, check accepta
 reconcile integrated work. It works from the command line with Git and the Python standard library.
 No hosted coordination service or global configuration is required.
 
+## One task, proportional verification
+
+Start with a goal, the constraints that must survive and the evidence that will convince a reviewer.
+Let the agent investigate, choose an implementation and test its assumptions. One example is a public format change.
+
+> Read both versions of the public event format. Existing producers must keep working.
+> Show me a test for each version and for a malformed event. Prepare a review, without merging.
+
+This change deserves `STRICT` even if it touches a single file with an ordinary name.
+A small, reversible correction can use `LIGHT` and a focused regression check. Most changes use
+`STANDARD`. The same skill works across models. It has no provider-specific settings or mandatory
+delegation. See [risk and architecture](agile-software-delivery/references/decisions.md).
+
+The Agile package combines the registry's risk levels and credential checks with worktree ownership
+and integration evidence. A team can use these features from one installation and one task record.
+
 ## Choose a workflow
 
 | Decision | Project Agent Workflow | Agile Software Delivery |
 | --- | --- | --- |
 | Best fit | Long-lived review and architecture records | Concurrent implementation in isolated worktrees |
-| Main checks | Risk, architecture impact, evidence, freshness and sensitive text | Ownership, scope, document policy, completion and Git integration |
+| Main checks | Risk, architecture impact, evidence, freshness and sensitive text | Risk, architecture impact, sensitive text, ownership, scope and Git integration |
 | Trade-off | More records to maintain. No automatic writer worktree allocation | Local coordination only. Teams must agree on ownership across clones |
 | History | Active and historical records under `.agents/` | Open records under `docs/agile/tasks/`, decisions in the overview, completed work in Git and code review |
 | Entry point | `./install.sh` | `agile-software-delivery/scripts/init.py` |
 
-Choose one primary workflow. The packages have independent manifests, installers and record formats.
-Installing one leaves the other's records alone. Teams that need both should define which tool owns
-each responsibility and reconcile document policies before adoption.
+Install Agile alone for the combined workflow. The original package remains available for projects
+that require a permanent registry, bidirectional record links and age-based validation. It has a
+separate installer and record format. Existing records are never migrated implicitly.
 
 ## Install in a project
 
@@ -58,7 +74,7 @@ helper=.agents/skills/agile-software-delivery/scripts/workflow.py
 python3 "$helper" sync
 python3 "$helper" status --format text
 python3 "$helper" start --id api-timeout --owner dev-a --title "Limit request time" \
-  --base origin/main --target origin/main --scope src/client.py --scope tests/test_client.py
+  --base origin/main --target origin/main --mode standard --scope src/client.py --scope tests/test_client.py
 ```
 
 Work in the returned `path`. Fill in the returned `document`, run project checks and record the
@@ -67,6 +83,11 @@ are met, set the record to `review`. `prepare-close` checks evidence, removes th
 produces a proposed review description. Review and commit the changes, including any tracked record
 deletion. After a web merge run `sync` to check integration. For the full sequence see the
 [skill](agile-software-delivery/SKILL.md).
+
+If the same change needs an additional file, reserve it before editing. For example, run
+`python3 "$helper" extend --id api-timeout --owner dev-a --scope docs/agile/architecture/overview.md`
+in the assigned worktree. This keeps the branch and existing notes, rechecks conflicts and risk, and
+returns a task under review to active work. Update the evidence before requesting review again.
 
 - [Parallel changes and handoffs](agile-software-delivery/references/multi-agent.md) cover
   target aliases, mutual file sharing with `--shared-path` and testing a trial merge.
@@ -80,6 +101,7 @@ deletion. After a web merge run `sync` to check integration. For the full sequen
 Compare the files in [the Agile manifest](agile-software-delivery/skill-manifest.txt) with the
 existing skill in a review branch. Resolve intentional customizations and review old files separately.
 Keep project policy, architecture, tasks and Git registry in place. Version 1 policies and records
-without `shared_paths` remain valid. Coordinate the upgrade of all helpers using the same registry
+without `shared_paths` or `mode` remain valid. Older open records default to `STANDARD`.
+Existing prepared tasks retain their earlier closure requirements. Coordinate the upgrade of all helpers using the same registry
 before relying on the new reservation rules. Use `check --ref HEAD` after committing the reviewed
 upgrade. Roll back through Git after reconciling active assignments.

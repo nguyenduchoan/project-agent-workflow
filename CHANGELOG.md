@@ -2,6 +2,17 @@
 
 All notable changes are recorded here. Versions follow Semantic Versioning.
 
+## Agile Software Delivery 1.2.0 - Unreleased
+
+- Combined risk-based delivery and credential checks with the existing worktree lifecycle.
+  Added `--mode` to `start` and `adopt`, optional `risk.standard_paths` and `risk.strict_paths`
+  in the policy, and automatic escalation from the scope and actual changes.
+- Added compact tasks for narrow changes, strict rollout and rollback evidence for high-risk work,
+  integration-time rechecks and focused guidance independent of model or hosting service.
+- Added `extend` to reserve additional paths on the same task with ownership, conflict and risk checks.
+- Open tasks without `mode` use `STANDARD`. Earlier prepared reservations keep their closure rules.
+  Both installers and the root package version remain independent.
+
 ## 1.1.0 - Unreleased
 
 - Added the independently installable Agile Software Delivery skill with

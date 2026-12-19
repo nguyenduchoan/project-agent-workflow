@@ -37,7 +37,7 @@ satisfy a dependency or free the ID for reuse. Use `status --all` to audit termi
 | Branch already exists | Confirm ownership across clones, then use `adopt` inside the existing checkout. |
 | Scope held by another task | Compare targets and upstream aliases. Coordinate a handoff or wait for integration. |
 | Another writer holds the registry lock | Retry when the command finishes. `AGILE_LOCK_TIMEOUT` controls the wait in seconds. |
-| Work outside scope | Inspect both sides of renames and untracked changes. Preserve unrelated work and split or coordinate assignments. |
+| Work outside scope | Inspect both sides of renames and untracked changes. Use [`extend`](lifecycle.md) for additional paths in the agreed task. Preserve unrelated work. |
 | Incomplete evidence | Replace template placeholders, complete the criteria, and record actual validation and architecture impact. |
 | Closing after a squash merge | Inspect the target commit and follow [integration](integration.md). |
 | Abandon a live task | After coordination, `cancel --id ID --owner OWNER --reason REASON` releases the reservation and retains the worktree and branch. |

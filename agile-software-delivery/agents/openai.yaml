@@ -1,4 +1,4 @@
 interface:
   display_name: "Agile Software Delivery"
-  short_description: "Owned tasks, branches and worktrees for agents"
-  default_prompt: "Use $agile-software-delivery to deliver this change in its own task, branch and worktree, then verify and close it with evidence."
+  short_description: "Deliver Git changes with risk-based verification"
+  default_prompt: "Use $agile-software-delivery to implement this change, verify the outcome at the right risk level and report any remaining limits."

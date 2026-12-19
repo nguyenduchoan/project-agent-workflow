@@ -1,7 +1,9 @@
 LICENSE
 SKILL.md
 agents/openai.yaml
+references/decisions.md
 references/integration.md
+references/lifecycle.md
 references/multi-agent.md
 references/policy.md
 references/troubleshooting.md

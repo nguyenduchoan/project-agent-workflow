@@ -26,6 +26,7 @@ REQUIRED_RELEASE_FILES = (
     "agile-software-delivery/skill-manifest.txt",
     "tests/agile/test_coordination.py",
     "tests/agile/test_install.py",
+    "tests/agile/test_risk.py",
     "tests/agile/test_workflow.py",
     ".gitignore",
     "CHANGELOG.md",

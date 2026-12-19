@@ -1,6 +1,6 @@
 # Integration and continuous checks
 
-Run the examples from a project checkout with `helper` set as in [the skill](../SKILL.md).
+Run the examples from a project checkout with `helper` set as in [the task lifecycle](lifecycle.md).
 Use a branch and remote appropriate to the project. For a fork, use `upstream/main` as the base and
 target and push the task branch to the authorized fork. The helper never pushes changes or opens
 review requests.

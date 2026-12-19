@@ -25,7 +25,7 @@ except ImportError:  # pragma: no cover - native Windows
     fcntl = None
     import msvcrt
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 SKILL_NAME = "agile-software-delivery"
 # New repositories keep the policy beside the shared skill copy in `.agents/`; `.codex/` is the 0.x layout.
@@ -54,7 +54,52 @@ REQUIRED_FIELDS = ("id", "title", "owner", "branch", "target", "status", "scope"
                    "validation", "architecture")
 MAX_EVENTS = 50
 
+# Standalone installs have no dependency on the registry package. The parity test checks these defaults.
+MODES = ("LIGHT", "STANDARD", "STRICT")
+STRICT_FIELDS = ("risks", "rollout", "rollback")
+STRICT_PATHS = ("**/migrations/**", "**/db/migration/**", "**/security/**", "**/auth/**",
+                "**/*Security*", "**/*Auth*")
+STANDARD_PATHS = ("**/pom.xml", "**/build.gradle", "**/build.gradle.kts", "**/package.json", "**/Cargo.toml",
+                  "**/go.mod", "**/Dockerfile", "**/docker-compose*.yml", "**/docker-compose*.yaml",
+                  ".github/workflows/**", "**/*.tf", "**/config/**", "**/controllers/**", "**/controller/**",
+                  "**/consumers/**", "**/consumer/**", "**/providers/**", "**/provider/**", "**/*Lock*")
+BUILTIN_SECRET_PATTERNS = (
+    ("private-key", r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+    (
+        "bearer-credential",
+        r"(?i)\bauthorization\s*[:=]\s*bearer\s+[A-Za-z0-9._~+/=-]{16,}",
+    ),
+    (
+        "jwt-credential",
+        r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{16,}\b",
+    ),
+    (
+        "credential-in-url",
+        r"(?i)\b(?:https?|postgres(?:ql)?|redis)://[^/\s:@]+:[^/\s@]+@",
+    ),
+    ("aws-access-key", r"\bAKIA[0-9A-Z]{16}\b"),
+    (
+        "github-token",
+        r"\b(?:ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})\b",
+    ),
+)
+CREDENTIALS = [(name, re.compile(pattern)) for name, pattern in BUILTIN_SECRET_PATTERNS]
+
 MESSAGES = {
+    "bad_mode": ("Use LIGHT, STANDARD or STRICT for mode.", "Mức kiểm tra phải là LIGHT, STANDARD hoặc STRICT."),
+    "mode_info": ("Effective mode: {mode}", "Mức kiểm tra áp dụng: {mode}"),
+    "mode_reason": ("Risk-sensitive paths: {paths}", "Đường dẫn cần kiểm tra kỹ: {paths}"),
+    "strict_evidence": ("STRICT requires evidence in the task header: {fields}.",
+                        "Mức STRICT cần bổ sung bằng chứng trong phần đầu hồ sơ: {fields}."),
+    "strict_result": ("STRICT needs a named check with a PASS result. Resolve failures before closing.",
+                      "Mức STRICT cần tên phép kiểm tra kèm kết quả PASS. Xử lý lỗi trước khi đóng."),
+    "late_risk": ("The change now needs {mode} evidence. Keep the reservation and review the new diff.",
+                  "Thay đổi hiện cần bằng chứng mức {mode}. Giữ khóa và kiểm tra phần mã mới."),
+    "secret": ("Possible credential ({kind}) in {path}. Remove it before continuing.",
+               "Có dấu hiệu chứa thông tin xác thực ({kind}) trong {path}. Hãy xóa trước khi tiếp tục."),
+    "pr_risks": ("Risk and mitigation", "Rủi ro và cách giảm thiểu"),
+    "pr_rollout": ("Rollout and verification", "Triển khai và xác minh"),
+    "pr_rollback": ("Rollback", "Khôi phục"),
     "git_failed": ("Git command failed: {command}", "Lệnh Git không thành công: {command}"),
     "bad_id": ("IDs and owners use letters, digits, '.', '_' or '-', start with a letter or digit and have at "
                "most 64 characters: {value}",
@@ -264,13 +309,13 @@ TEMPLATES = {
     "en": ("\n# {title}\n\n## Outcome and scope\n\n"
            "TODO(agile): expected outcome, what is in scope and what is explicitly out of scope.\n\n"
            "## Acceptance criteria\n\n- [ ] TODO(agile): add verifiable criteria.\n\n"
-           "## Validation and handoff\n\n"
-           "Record commands and results (PASS/FAIL/SKIP/NOT RUN), limits and next steps here.\n"),
+           "## Decisions and limits\n\n"
+           "Keep commands and outcomes in the validation header. Record only trade-offs and unfinished work here.\n"),
     "vi": ("\n# {title}\n\n## Kết quả và phạm vi\n\n"
            "TODO(agile): kết quả mong đợi, phạm vi làm và điều không làm.\n\n"
            "## Tiêu chí nghiệm thu\n\n- [ ] TODO(agile): ghi tiêu chí có thể kiểm chứng.\n\n"
-           "## Kiểm chứng và bàn giao\n\n"
-           "Ghi lệnh và kết quả (PASS/FAIL/SKIP/NOT RUN), giới hạn và bước tiếp theo tại đây.\n"),
+           "## Quyết định và giới hạn\n\n"
+           "Ghi lệnh và kết quả ở trường validation. Chỉ nêu đánh đổi và việc còn lại tại đây.\n"),
 }
 
 _language = ["en"]
@@ -397,7 +442,30 @@ def strip_fences(text):
     return FENCE.sub("", text)
 
 
+def check_credentials(text, path):
+    for kind, pattern in CREDENTIALS:
+        if pattern.search(text):
+            raise ValueError(t("secret", kind=kind, path=path))
+
+
+def highest_mode(*modes):
+    require(all(mode in MODES for mode in modes), t("bad_mode"))
+    return max(modes, key=MODES.index)
+
+
+def strict_evidence(metadata):
+    missing = [key for key in STRICT_FIELDS if not metadata.get(key, "").strip()
+               or PLACEHOLDER in metadata[key]]
+    require(not missing, t("strict_evidence", fields=", ".join(missing)))
+    result = metadata["validation"]
+    named_pass = any(re.search(r"\bPASS\b", line) and re.search(r"\w", re.sub(r"\bPASS\b", "", line))
+                     for line in result.splitlines())
+    negative = re.search(r"\b(?:FAIL(?:ED)?|NOT\s+PASS(?:ED)?)\b", result, re.I)
+    require(named_pass and not negative and PLACEHOLDER not in result, t("strict_result"))
+
+
 def parse_task(text):
+    check_credentials(text, "task")
     text = text.replace("\r\n", "\n").lstrip("﻿")
     parts = text.split("---\n", 2)
     require(len(parts) == 3 and not parts[0], t("frontmatter_required"))
@@ -421,6 +489,11 @@ def parse_task(text):
     for key in ("scope", "depends_on"):
         require(isinstance(metadata[key], list) and all(isinstance(x, str) for x in metadata[key]),
                 t("metadata_list", key=key))
+    highest_mode(metadata.get("mode", "STANDARD"))
+    for key in STRICT_FIELDS:
+        require(isinstance(metadata.get(key, ""), str), t("metadata_string", key=key))
+    # Scan decoded JSON too, so escaped characters cannot hide a credential in exported text.
+    check_credentials(json.dumps(metadata, ensure_ascii=False), "task")
     identifier(metadata["id"])
     require(metadata["status"] in OPEN, t("status_open_only", statuses="/".join(OPEN)))
     require(metadata["title"].strip() and metadata["branch"] and metadata["target"], t("title_branch_target"))
@@ -569,6 +642,7 @@ def relative_dir(value, name, fail):
 class Policy:
     SECTIONS = {
         "markdown": {"mode", "required", "allowed", "legacy", "forbidden_patterns"},
+        "risk": {"standard_paths", "strict_paths"},
         "branches": {"kinds", "default_kind"},
         "integration": {"detect_squash"},
         "prune": {"disposable"},
@@ -599,6 +673,15 @@ class Policy:
             if unknown:
                 fail("unknown keys in " + name + ": " + ", ".join(unknown))
             sections[name] = section
+        risk = sections["risk"]
+        self.risk = {}
+        for level, defaults in (("STRICT", STRICT_PATHS), ("STANDARD", STANDARD_PATHS)):
+            key = level.lower() + "_paths"
+            extra = string_list(risk.get(key, []), "risk." + key, fail)
+            if len(extra) > 100 or any(len(item) > 256 or "\0" in item or re.match(r"^[A-Za-z]:", item.strip())
+                                       for item in extra):
+                fail("risk." + key + " needs up to 100 relative patterns of at most 256 characters")
+            self.risk[level] = [PathPattern(item, True, fail) for item in (*defaults, *extra)]
         markdown = sections["markdown"]
         self.mode = markdown.get("mode", "enforce")
         if self.mode not in ("enforce", "warn", "off"):
@@ -641,6 +724,12 @@ class Policy:
         if not isinstance(template, str):
             fail("task_template must be a string")
         self.template = PathPattern(template, False, fail).literal if template.strip() else ""
+
+    def path_mode(self, name):
+        for level, patterns in self.risk.items():
+            if any(pattern.match(name) or pattern.match(name + "/") for pattern in patterns):
+                return level
+        return "LIGHT"
 
     def allows(self, name):
         return any(pattern.match(name) for pattern in self.allowed)
@@ -800,15 +889,54 @@ class Workflow:
         if not ancestor(self.root, head, record["target"]):
             record["last_base"] = base
 
+    def assessment(self, record, changed, policy):
+        """The base policy and the current policy can independently raise the minimum."""
+        original = self.policy_at(record["base_oid"])
+        policies = [rule for rule in (original, policy) if rule]
+        level = highest_mode(record.get("mode", "STANDARD"))
+        triggered = []
+        for path in sorted(set(record["scope"]) | set(changed)):
+            floor = highest_mode(*(rule.path_mode(path) for rule in policies))
+            if floor != "LIGHT":
+                triggered.append(path)
+                level = highest_mode(level, floor)
+        return level, triggered
+
+    def check_architecture(self, decision, changed, policy, ref=None):
+        if not decision.startswith("updated:"):
+            return
+        for name in changed:
+            if not under(name, policy.architecture) or not name.lower().endswith(".md"):
+                continue
+            if ref:
+                entry = git(self.root, "--literal-pathspecs", "ls-tree", "-z", ref, "--", name)
+                if entry.startswith(("100644 blob ", "100755 blob ")):
+                    return
+            elif managed_path(self.root, name).is_file():
+                return
+        raise ValueError(t("architecture_no_change", path=policy.architecture))
+
+    def check_prepared(self, record, changed, policy, ref=None):
+        if "prepared_mode" not in record:  # Existing reservations prepared by older helpers.
+            return
+        level, _ = self.assessment(record, changed, policy)
+        require(highest_mode(level, record["prepared_mode"]) == record["prepared_mode"],
+                t("late_risk", mode=level))
+        self.check_architecture(record["architecture"], changed, policy, ref)
+
     def scope_check(self, record):
         # --no-renames: a rename also removes its old path, so both sides must belong to this task.
         base = self.effective_base(record)
         allowed = record["scope"] + [self.document(record["id"])]
-        outside = sorted(p for p in self.changed_paths(base) if not any(under(p, s) for s in allowed))
+        changed = self.changed_paths(base)
+        outside = sorted(p for p in changed if not any(under(p, s) for s in allowed))
         shown = ", ".join(outside[:20]) + (" …" if len(outside) > 20 else "")
         require(not outside, t("outside_scope", paths=shown))
         self.remember_base(record, base)
-        return base
+        changed.discard(self.document(record["id"]))
+        if record["status"] == "closing":
+            self.check_prepared(record, changed, self.policy)
+        return changed
 
     def content_matches(self, head, commit, paths):
         return bool(paths) and git(self.root, "diff", "--quiet", head, commit, "--", *literal(paths),
@@ -854,13 +982,15 @@ class Workflow:
         policy = load_policy(read([policy_path])[policy_path], policy_path)
         overview = policy.architecture + "/overview.md"
         require(overview in present, t("overview_missing", path=overview))
-        tasks, checked, problems = [], [], []
+        tasks, checked, problems, protected = [], [], [], set()
         if policy.mode != "off":
             problems.extend(t("required_missing", path=name) for name in policy.required if name not in present)
         for name in sorted(present):
             if not name.lower().endswith(".md") or any(under(name, folder) for folder in VENDORED_DIRS):
                 continue
             task = under(name, policy.tasks)
+            if task or under(name, policy.architecture):
+                protected.add(name)
             if task:
                 tasks.append(name)
             if policy.mode == "off":
@@ -870,7 +1000,12 @@ class Workflow:
                 problems.append(t("markdown_outside", path=name))
             elif not legacy and name not in tasks:
                 checked.append(name)
-        contents = read(sorted(set(tasks + checked)))
+        if prefix is None:
+            for name in protected:
+                managed_path(self.root, name)
+        contents = read(sorted(protected | set(checked)))
+        for name in sorted(protected):
+            check_credentials(contents[name], name)
         branches, owners = {}, {}
         for name in tasks:
             try:
@@ -1018,10 +1153,9 @@ class Workflow:
                 keys.add(tracking)
         return keys
 
-    def available(self, data, task_id, owner, branch, target, scopes, shared_paths):
+    def check_reservations(self, records, owner, branch, target, scopes, shared_paths):
         targets = self.target_keys(target)
-        require(task_id.casefold() not in {key.casefold() for key in data["tasks"]}, t("id_used", id=task_id))
-        for other in data["tasks"].values():
+        for other in records:
             if other["status"] in TERMINAL:
                 continue
             if other["status"] != "closing":  # A closing task has no active writer any more.
@@ -1041,7 +1175,7 @@ class Workflow:
                 return remote
         return ""
 
-    def task_body(self, policy, ref, args):
+    def task_body(self, policy, ref, args, mode):
         text = ""
         if policy.template:
             if ref:
@@ -1049,6 +1183,14 @@ class Workflow:
                 text = result.stdout if result.returncode == 0 else ""
             elif (self.root / policy.template).is_file():
                 text = read_text(managed_path(self.root, policy.template))
+        if not text and mode == "LIGHT":
+            return "\n# " + args.title.strip() + "\n\n- [ ] " + PLACEHOLDER + "\n"
+        if not text and mode == "STRICT":
+            prompt = ("Kiểm tra một trường hợp biên có thể bác bỏ cam kết quan trọng nhất. "
+                      "Ghi kết quả thực tế và giới hạn của bằng chứng." if policy.language == "vi" else
+                      "Test a boundary case that could disprove the most important claim. "
+                      "Record the observed result and the limits of the evidence.")
+            text = TEMPLATES[policy.language] + "\n" + PLACEHOLDER + ": " + prompt + "\n"
         text = text or TEMPLATES[policy.language]
         return text.replace("{title}", args.title.strip()).replace("{id}", args.id)
 
@@ -1089,7 +1231,8 @@ class Workflow:
             require(git(self.root, "check-ref-format", "--branch", branch, check=False).returncode == 0,
                     t("branch_invalid", branch=branch))
         require(target != "refs/heads/" + branch, t("self_target"))
-        self.available(data, args.id, args.owner, branch, target, scopes, set(shared))
+        require(args.id.casefold() not in {key.casefold() for key in data["tasks"]}, t("id_used", id=args.id))
+        self.check_reservations(data["tasks"].values(), args.owner, branch, target, scopes, set(shared))
         destination = self.root if adopt else self.anchor / ".local" / "worktrees" / args.id
         relative = Path(os.path.relpath(str(destination), str(self.anchor))).as_posix()
         for record in data["tasks"].values():
@@ -1137,21 +1280,61 @@ class Workflow:
                     require(previous[key] == metadata[key], t("base_task_differs", key=key))
                 require(declared_shared_paths(previous) == shared, t("base_task_differs", key="shared_paths"))
                 metadata = dict(previous, owner=args.owner, status="in_progress")
-        body = None if inherited is not None else self.task_body(policy, None if adopt else base_oid, args)
+        declared = metadata.get("mode", args.mode or "STANDARD")
+        requested = highest_mode(declared, args.mode or declared)
+        inherited_paths = self.changed_paths(base_oid) if adopt else set()
+        level, triggers = self.assessment(dict(metadata, mode=requested, base_oid=base_oid), inherited_paths, policy)
+        metadata["mode"] = level
+        if level == "STRICT":
+            for key in STRICT_FIELDS:
+                metadata.setdefault(key, "")
+        body = inherited if inherited is not None else self.task_body(policy, None if adopt else base_oid, args, level)
+        text = task_text(metadata, body)
+        check_credentials(text, "task")
         if not adopt:
             git(self.root, "worktree", "add", "-b", branch, str(destination), base_oid)
             path = managed_path(destination, document)
         if inherited is not None:
-            write_text(path, task_text(metadata, inherited))
+            write_text(path, text)
         elif not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
-            write_text(path, task_text(metadata, body), mode="x")
+            write_text(path, text, mode="x")
         record = dict(metadata, worktree=relative, base=args.base, base_oid=base_oid, created_at=now())
         add_event(record, args.command, owner=args.owner)
         data["tasks"][args.id] = record
-        return dict(public(record), path=str(destination), document=document)
+        return dict(public(record), path=str(destination), document=document, risk_paths=triggers)
 
-    # Ownership changes and closing ----------------------------------------------------------------------------------
+    # Scope, ownership and closing ----------------------------------------------------------------------------------
+
+    def extend(self, args, data):
+        """Add paths under the registry lock. Keep all existing reservations and sharing decisions."""
+        record = self.owned(data, args.id, args.owner)
+        require(record["status"] != "closing", t("already_closing", id=args.id))
+        path = managed_path(self.root, self.document(args.id))
+        metadata, body = parse_task(read_text(path))
+        self.metadata_matches(record, metadata)
+        added = sorted({scope_path(item) for item in args.scope} - set(record["scope"]))
+        scopes = sorted(record["scope"] + added)
+        shared = normalize_shared_paths(declared_shared_paths(record), scopes)
+        others = (other for key, other in data["tasks"].items() if key != args.id)
+        self.check_reservations(others, args.owner, record["branch"], record["target"], scopes, set(shared))
+        proposed = dict(record, scope=scopes)
+        changed = self.scope_check(proposed)
+        level, triggers = self.assessment(proposed, changed, self.policy)
+        level = highest_mode(level, metadata.get("mode", level))
+        if added:
+            metadata.update(scope=scopes, mode=level)
+            if metadata["status"] == "review":
+                metadata["status"] = "in_progress"
+            if level == "STRICT":
+                for key in STRICT_FIELDS:
+                    metadata.setdefault(key, "")
+            text = task_text(metadata, body)
+            check_credentials(text, "task")
+            write_text(path, text)
+            record.update(scope=scopes, mode=level, status=metadata["status"])
+            add_event(record, "extend", owner=args.owner, added=added, mode=level)
+        return dict(public(record), added=added, risk_paths=triggers, mode=level)
 
     def handoff(self, args, data):
         record = self.owned(data, args.id, args.from_owner)
@@ -1169,14 +1352,18 @@ class Workflow:
         add_event(record, "handoff", owner=args.from_owner, to=args.to_owner)
         return public(record)
 
-    def pr_description(self, record, metadata, body):
+    def pr_description(self, record, metadata, body, level):
         lines = body.strip().splitlines()
         if lines and lines[0].strip() == "# " + metadata["title"].strip():
             lines = lines[1:]
+        section = "\n\n" + t("mode_info", mode=level)
+        if level == "STRICT":
+            for key in STRICT_FIELDS:
+                section += "\n\n## " + t("pr_" + key) + "\n\n" + metadata[key].strip()
         target = record["target"].replace("refs/heads/", "").replace("refs/remotes/", "")
         return ("# " + metadata["title"].strip() + "\n\n" + "\n".join(lines).strip() + "\n\n## "
                 + t("pr_validation") + "\n\n" + metadata["validation"].strip() + "\n\n## " + t("pr_architecture")
-                + "\n\n" + metadata["architecture"].strip() + "\n\n---\n"
+                + "\n\n" + metadata["architecture"].strip() + section + "\n\n---\n"
                 + t("pr_footer", id=record["id"], branch=record["branch"], target=target) + "\n")
 
     def save_pr_description(self, task_id, text):
@@ -1196,7 +1383,7 @@ class Workflow:
     def prepare_close(self, args, data):
         record = self.owned(data, args.id, args.owner)
         require(record["status"] != "closing", t("already_closing", id=args.id))
-        base = self.scope_check(record)
+        changed = self.scope_check(record)
         warnings = self.documents()
         path = managed_path(self.root, self.document(args.id))
         require(path.is_file(), t("document_missing", path=self.document(args.id)))
@@ -1209,12 +1396,15 @@ class Workflow:
         require(metadata["validation"].strip(), t("validation_missing"))
         require(re.fullmatch(r"(?:updated|unchanged): \S.*", metadata["architecture"], re.S),
                 t("architecture_format"))
-        if metadata["architecture"].startswith("updated:"):
-            directory = self.policy.architecture
-            changed = git(self.root, "diff", "--name-only", base, "--", *literal([directory]))
-            changed += git(self.root, "ls-files", "--others", "--exclude-standard", "--", *literal([directory]))
-            require(changed, t("architecture_no_change", path=directory))
-        description = self.pr_description(record, metadata, body)
+        self.check_architecture(metadata["architecture"], changed, self.policy)
+        level, _ = self.assessment(record, changed, self.policy)
+        level = highest_mode(level, metadata.get("mode", level))
+        if level == "STRICT":
+            strict_evidence(metadata)
+            record.update({key: metadata[key] for key in STRICT_FIELDS})
+        record["prepared_mode"] = level
+        description = self.pr_description(record, metadata, body, level)
+        check_credentials(description, "review")
         saved = self.save_pr_description(args.id, description)  # Before the record is deleted.
         record.update(status="closing", validation=metadata["validation"], architecture=metadata["architecture"],
                       prepared_at=now())
@@ -1355,6 +1545,7 @@ class Workflow:
         outside = [name for name in paths if name != document
                    and not any(under(name, scope) for scope in record["scope"])]
         require(not outside, t("outside_scope", paths=", ".join(outside[:20])))
+        self.check_prepared(record, set(paths) - {document}, policy, ref=head)
         require(self.worktree_state(record, worktrees(self.root)) == "missing"
                 and git(self.root, "rev-parse", "--verify", ref) == head
                 and git(self.root, "rev-parse", "--verify", target) == integrated, t("missing_proof"))
@@ -1582,6 +1773,8 @@ def build_parser():
         command = commands.add_parser(name, help=text)
         for field in ("id", "owner", "title", "base"):
             command.add_argument("--" + field, required=True)
+        command.add_argument("--mode", type=str.upper, choices=MODES,
+                             help="minimum review level for this change (default: STANDARD)")
         command.add_argument("--scope", action="append", required=True, help="file or directory; repeatable")
         command.add_argument("--shared-path", action="append", default=[],
                              help="explicitly share an exact tracked file with consenting tasks; repeatable")
@@ -1595,6 +1788,10 @@ def build_parser():
     source.add_argument("--staged", action="store_true", help="check the index")
     check.add_argument("--id")
     check.add_argument("--owner")
+    extend = commands.add_parser("extend", help="reserve additional paths for an open task")
+    extend.add_argument("--id", required=True)
+    extend.add_argument("--owner", required=True)
+    extend.add_argument("--scope", action="append", required=True, help="additional file or directory; repeatable")
     handoff = commands.add_parser("handoff", help="transfer a task to a new owner")
     handoff.add_argument("--id", required=True)
     handoff.add_argument("--from-owner", required=True)
@@ -1643,7 +1840,7 @@ def main(argv=None):
     set_language(os.environ.get("AGILE_LANG", ""))
     args = build_parser().parse_args(argv)
     try:
-        needs_policy = args.command in ("adopt", "handoff", "prepare-close", "close") or \
+        needs_policy = args.command in ("adopt", "extend", "handoff", "prepare-close", "close") or \
             (args.command == "check" and bool(args.id))
         workflow = Workflow(args.repo, policy_required=needs_policy)
         if workflow.policy and not os.environ.get("AGILE_LANG"):
@@ -1659,7 +1856,15 @@ def main(argv=None):
                         require(path.is_file(), t("document_missing", path=workflow.document(args.id)))
                         metadata, _ = parse_task(read_text(path))
                         workflow.metadata_matches(record, metadata)
-                    workflow.scope_check(record)
+                    changed = workflow.scope_check(record)
+                    level, triggers = workflow.assessment(record, changed, workflow.policy)
+                    if record["status"] != "closing":
+                        level = highest_mode(level, metadata.get("mode", level))
+                    else:
+                        level = record.get("prepared_mode", level)
+                    print(t("mode_info", mode=level))
+                    if triggers:
+                        print(t("mode_reason", paths=", ".join(triggers[:10])))
             for warning in warnings:
                 print(t("warning") + warning, file=sys.stderr)
             print(t("check_ok_task") if args.id else t("check_ok"))
@@ -1684,6 +1889,8 @@ def main(argv=None):
                 return 0
             if args.command in ("start", "adopt"):
                 output = workflow.start(args, data)
+            elif args.command == "extend":
+                output = workflow.extend(args, data)
             elif args.command == "handoff":
                 output = workflow.handoff(args, data)
             elif args.command == "prepare-close":
